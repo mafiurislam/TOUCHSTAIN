@@ -104,11 +104,11 @@ class ProfileController extends Controller
             ],
             'new_password' => 'required|string|min:6|max:100|confirmed',
         ], [
-            'new_username.required' => 'Please enter or generate a new User ID.',
+            'new_username.required' => 'Please enter a new User ID.',
             'new_username.min' => 'User ID must be at least 3 characters long.',
             'new_username.regex' => 'User ID may only contain letters, numbers, dots (.), underscores (_), hyphens (-), and @.',
             'new_username.unique' => 'This User ID is already in use. Please choose another User ID.',
-            'new_password.required' => 'Please enter or generate a new password.',
+            'new_password.required' => 'Please enter a new password.',
             'new_password.min' => 'New password must be at least 6 characters long.',
             'new_password.confirmed' => 'Confirm Password does not match New Password.',
         ]);

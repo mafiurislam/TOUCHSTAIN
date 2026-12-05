@@ -22,14 +22,9 @@
         display: block;
         margin-bottom: 6px;
     }
-    .cred-input-row {
-        display: flex;
-        gap: 8px;
-        align-items: stretch;
-    }
     .cred-input-wrap {
         position: relative;
-        flex: 1;
+        width: 100%;
         display: flex;
         align-items: center;
     }
@@ -61,25 +56,6 @@
         padding: 4px;
     }
     .cred-eye-btn:hover { color: #0F172A; }
-    .cred-gen-btn {
-        white-space: nowrap;
-        background: #EFF6FF;
-        color: #1D4ED8;
-        border: 1.5px solid #BFDBFE;
-        border-radius: 10px;
-        padding: 0 14px;
-        font-size: 12px;
-        font-weight: 700;
-        cursor: pointer;
-        transition: all 0.15s;
-        display: inline-flex;
-        align-items: center;
-        gap: 5px;
-    }
-    .cred-gen-btn:hover {
-        background: #DBEAFE;
-        border-color: #93C5FD;
-    }
     .strength-bar-track {
         height: 6px;
         border-radius: 999px;
@@ -92,31 +68,6 @@
         width: 0%;
         border-radius: 999px;
         transition: width 0.25s ease, background 0.25s ease;
-    }
-    .cred-preview-box {
-        background: #0F172A;
-        color: #F8FAFC;
-        border-radius: 12px;
-        padding: 14px 16px;
-        margin-bottom: 18px;
-        border: 1px solid #334155;
-        display: none;
-    }
-    .cred-preview-box.show { display: block; }
-    .cred-preview-row {
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        gap: 10px;
-        padding: 4px 0;
-        font-size: 12.5px;
-    }
-    .cred-preview-val {
-        font-family: monospace;
-        font-size: 13.5px;
-        font-weight: 800;
-        color: #38BDF8;
-        word-break: break-all;
     }
     .status-info-row {
         display: flex;
@@ -135,18 +86,15 @@
 
     <div class="cred-grid">
 
-        <!-- Main Card: Change / Generate User ID & Password -->
+        <!-- Main Card: Change User ID & Password -->
         <div class="admin-card">
             <div class="admin-card-header" style="margin-bottom:16px">
                 <div>
                     <h1 class="admin-card-title">🔑 User ID & Password Change</h1>
                     <p style="font-size:12.5px;color:var(--text-muted);margin-top:3px">
-                        Set a new Admin User ID & Password. Once saved, the previous User ID and Password will be permanently removed.
+                        Set your new Admin User ID & Password. Once saved, the previous User ID and Password will be permanently removed.
                     </p>
                 </div>
-                <button type="button" class="btn-theme" style="background:linear-gradient(135deg,#7C3AED 0%,#2563EB 100%)" onclick="generateBothCredentials()">
-                    ⚡ Auto-Generate Both
-                </button>
             </div>
 
             @if(session('saved_new_username'))
@@ -157,47 +105,23 @@
                 </div>
             @endif
 
-            <!-- Generated Credentials Copy Box -->
-            <div id="generatedPreviewBox" class="cred-preview-box">
-                <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;gap:8px;flex-wrap:wrap">
-                    <span style="font-size:12px;font-weight:800;color:#FDE68A">📋 New Credentials Ready — Copy before saving!</span>
-                    <button type="button" onclick="copyGeneratedCredentials()" id="copyCredsBtn" style="background:#2563EB;color:#fff;border:none;border-radius:7px;padding:5px 11px;font-size:11.5px;font-weight:700;cursor:pointer">
-                        📋 Copy Both
-                    </button>
-                </div>
-                <div class="cred-preview-row">
-                    <span style="color:#94A3B8">New User ID:</span>
-                    <span class="cred-preview-val" id="previewUserId">—</span>
-                </div>
-                <div class="cred-preview-row">
-                    <span style="color:#94A3B8">New Password:</span>
-                    <span class="cred-preview-val" id="previewPassword" style="color:#4ADE80">—</span>
-                </div>
-            </div>
-
             <form action="{{ route('admin.credentials.update') }}" method="POST" id="credentialsForm" onsubmit="return confirmCredentialsSave()">
                 @csrf
 
                 <!-- New User ID -->
                 <div style="margin-bottom:18px">
                     <label class="cred-label" for="new_username">New User ID / Username *</label>
-                    <div class="cred-input-row">
-                        <div class="cred-input-wrap">
-                            <input type="text"
-                                   id="new_username"
-                                   name="new_username"
-                                   class="cred-input"
-                                   value="{{ old('new_username') }}"
-                                   placeholder="Enter new User ID (e.g. touchstain_owner)"
-                                   autocomplete="off"
-                                   required
-                                   minlength="3"
-                                   maxlength="60"
-                                   oninput="syncPreview()">
-                        </div>
-                        <button type="button" class="cred-gen-btn" onclick="generateUserId()" title="Generate random User ID">
-                            🎲 Generate ID
-                        </button>
+                    <div class="cred-input-wrap">
+                        <input type="text"
+                               id="new_username"
+                               name="new_username"
+                               class="cred-input"
+                               value="{{ old('new_username') }}"
+                               placeholder="Enter your new User ID"
+                               autocomplete="off"
+                               required
+                               minlength="3"
+                               maxlength="60">
                     </div>
                     <div style="font-size:11.5px;color:var(--text-muted);margin-top:5px">
                         Allowed: letters, numbers, <code>.</code>, <code>_</code>, <code>-</code>, <code>@</code> (min 3 characters, no spaces).
@@ -207,29 +131,24 @@
                 <!-- New Password -->
                 <div style="margin-bottom:18px">
                     <label class="cred-label" for="new_password">New Password *</label>
-                    <div class="cred-input-row">
-                        <div class="cred-input-wrap">
-                            <input type="password"
-                                   id="new_password"
-                                   name="new_password"
-                                   class="cred-input"
-                                   placeholder="Enter or generate a strong new password"
-                                   autocomplete="new-password"
-                                   required
-                                   minlength="6"
-                                   maxlength="100"
-                                   oninput="evaluatePasswordStrength(); checkPasswordMatch(); syncPreview();">
-                            <button type="button" class="cred-eye-btn" onclick="toggleFieldVisibility('new_password')" title="Show/Hide Password">👁️</button>
-                        </div>
-                        <button type="button" class="cred-gen-btn" onclick="generateStrongPassword()" title="Generate strong password">
-                            🔐 Generate Password
-                        </button>
+                    <div class="cred-input-wrap">
+                        <input type="password"
+                               id="new_password"
+                               name="new_password"
+                               class="cred-input"
+                               placeholder="Enter your new password"
+                               autocomplete="new-password"
+                               required
+                               minlength="6"
+                               maxlength="100"
+                               oninput="evaluatePasswordStrength(); checkPasswordMatch();">
+                        <button type="button" class="cred-eye-btn" onclick="toggleFieldVisibility('new_password')" title="Show/Hide Password">👁️</button>
                     </div>
                     <div class="strength-bar-track">
                         <div id="pwdStrengthBar" class="strength-bar-fill"></div>
                     </div>
                     <div id="pwdStrengthText" style="font-size:11.5px;color:var(--text-muted);margin-top:5px">
-                        Minimum 6 characters. Mix letters, numbers & symbols for strongest protection.
+                        Minimum 6 characters. Mix letters, numbers &amp; symbols for strongest protection.
                     </div>
                 </div>
 
@@ -253,17 +172,12 @@
                 </div>
 
                 <div style="background:#FFFBEB;border:1px solid #FDE68A;color:#92400E;border-radius:10px;padding:11px 14px;font-size:12px;margin-bottom:20px;line-height:1.5">
-                    ⚠️ <strong>Important:</strong> Saving this form will immediately delete your old User ID & Password. Please note down or copy your new User ID and Password before saving.
+                    ⚠️ <strong>Important:</strong> Saving this form will immediately remove your previous User ID &amp; Password. Please remember your new User ID and Password before saving.
                 </div>
 
-                <div style="display:flex;gap:10px;flex-wrap:wrap">
-                    <button type="submit" class="btn-theme" style="flex:1;justify-content:center;padding:12px 20px;font-size:14px;background:#059669">
-                        💾 Save New User ID & Password
-                    </button>
-                    <button type="button" class="btn-secondary" onclick="copyGeneratedCredentials()" style="padding:12px 16px">
-                        📋 Copy Credentials
-                    </button>
-                </div>
+                <button type="submit" class="btn-theme" style="width:100%;justify-content:center;padding:12px 20px;font-size:14px;background:#059669">
+                    💾 Save New User ID &amp; Password
+                </button>
             </form>
         </div>
 
@@ -303,9 +217,9 @@
             <div style="font-size:12.5px;color:#475569;line-height:1.65">
                 <div style="font-weight:800;color:#0F172A;margin-bottom:8px">How it works:</div>
                 <ul style="padding-left:18px;margin:0;display:flex;flex-direction:column;gap:6px">
-                    <li>Enter your own custom <strong>User ID</strong> & <strong>Password</strong>, or click <strong>Auto-Generate</strong>.</li>
-                    <li>Click <strong>Save New User ID & Password</strong> to activate immediately.</li>
-                    <li>Your previous User ID & Password (including default credentials) are <strong>permanently removed</strong> and will no longer work on the login screen.</li>
+                    <li>Enter your own custom <strong>User ID</strong>, <strong>New Password</strong>, and <strong>Confirm Password</strong>.</li>
+                    <li>Click <strong>Save New User ID &amp; Password</strong> to activate immediately.</li>
+                    <li>Your previous User ID &amp; Password (including default credentials) are <strong>permanently removed</strong> and will no longer work on the login screen.</li>
                     <li>Passwords are encrypted using secure <strong>bcrypt hashing</strong>.</li>
                 </ul>
             </div>
@@ -321,69 +235,6 @@
         const input = document.getElementById(id);
         if (!input) return;
         input.type = input.type === 'password' ? 'text' : 'password';
-    }
-
-    function randomFrom(charset, length) {
-        const array = new Uint32Array(length);
-        if (window.crypto && window.crypto.getRandomValues) {
-            window.crypto.getRandomValues(array);
-        } else {
-            for (let i = 0; i < length; i++) {
-                array[i] = Math.floor(Math.random() * 4294967295);
-            }
-        }
-        let out = '';
-        for (let i = 0; i < length; i++) {
-            out += charset[array[i] % charset.length];
-        }
-        return out;
-    }
-
-    function generateUserId() {
-        const prefix = 'ts_admin_';
-        const suffix = randomFrom('abcdefghjkmnpqrstuvwxyz23456789', 5);
-        const input = document.getElementById('new_username');
-        input.value = prefix + suffix;
-        syncPreview(true);
-    }
-
-    function generateStrongPassword() {
-        const upper = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
-        const lower = 'abcdefghijkmnopqrstuvwxyz';
-        const digits = '23456789';
-        const symbols = '@#$%&*!';
-        const all = upper + lower + digits + symbols;
-
-        let chars = [
-            randomFrom(upper, 1),
-            randomFrom(lower, 1),
-            randomFrom(digits, 1),
-            randomFrom(symbols, 1),
-            ...randomFrom(all, 8).split('')
-        ];
-
-        // Fisher-Yates shuffle
-        for (let i = chars.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [chars[i], chars[j]] = [chars[j], chars[i]];
-        }
-
-        const pwd = chars.join('');
-        const pwdInput = document.getElementById('new_password');
-        const confirmInput = document.getElementById('new_password_confirmation');
-        pwdInput.value = pwd;
-        confirmInput.value = pwd;
-        pwdInput.type = 'text';
-        confirmInput.type = 'text';
-
-        evaluatePasswordStrength();
-        checkPasswordMatch();
-        syncPreview(true);
-    }
-
-    function generateBothCredentials() {
-        generateUserId();
-        generateStrongPassword();
     }
 
     function evaluatePasswordStrength() {
@@ -435,40 +286,6 @@
         } else {
             el.textContent = '✗ Passwords do not match';
             el.style.color = '#DC2626';
-        }
-    }
-
-    function syncPreview(forceShow) {
-        const uid = (document.getElementById('new_username').value || '').trim();
-        const pwd = document.getElementById('new_password').value || '';
-        const box = document.getElementById('generatedPreviewBox');
-        document.getElementById('previewUserId').textContent = uid || '—';
-        document.getElementById('previewPassword').textContent = pwd || '—';
-
-        if (forceShow || (uid && pwd)) {
-            box.classList.add('show');
-        }
-    }
-
-    function copyGeneratedCredentials() {
-        const uid = (document.getElementById('new_username').value || '').trim();
-        const pwd = document.getElementById('new_password').value || '';
-        if (!uid && !pwd) {
-            alert('Please enter or generate a User ID and Password first.');
-            return;
-        }
-        const text = 'TOUCHSTAINS Admin Login\nUser ID: ' + uid + '\nPassword: ' + pwd;
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(text).then(function() {
-                const btn = document.getElementById('copyCredsBtn');
-                if (btn) {
-                    const old = btn.textContent;
-                    btn.textContent = '✅ Copied!';
-                    setTimeout(function() { btn.textContent = old; }, 2000);
-                }
-            });
-        } else {
-            window.prompt('Copy your new credentials:', text);
         }
     }
 
