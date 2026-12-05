@@ -24,6 +24,13 @@ class Order extends Model
         'admin_seen_at' => 'datetime',
     ];
 
+    protected static function booted(): void
+    {
+        static::creating(function () {
+            static::ensureAdminSeenColumn();
+        });
+    }
+
     /**
      * Ensure `admin_seen_at` column exists on orders table (zero-downtime self-healing for SQLite/Hostinger).
      * Existing historical orders are marked seen on first initialization so only newly arrived orders notify.
@@ -68,6 +75,56 @@ class Order extends Model
                 ->count();
         } catch (\Throwable $e) {
             Log::warning('Order::getUnseenCount failed: ' . $e->getMessage());
+            return 0;
+        }
+    }
+
+    /**
+     * Get IDs of all finalized customer orders not yet viewed by the admin.
+     */
+    public static function getUnseenIds(): array
+    {
+        static::ensureAdminSeenColumn();
+
+        try {
+            if (!Schema::hasTable('orders') || !Schema::hasColumn('orders', 'admin_seen_at')) {
+                return [];
+            }
+
+            return static::whereNotIn('order_status', ['unconfirmed'])
+                ->whereNull('admin_seen_at')
+                ->pluck('id')
+                ->map(fn ($id) => (int) $id)
+                ->all();
+        } catch (\Throwable $e) {
+            Log::warning('Order::getUnseenIds failed: ' . $e->getMessage());
+            return [];
+        }
+    }
+
+    /**
+     * Mark specific order IDs as seen by admin.
+     */
+    public static function markIdsAsSeen(array $ids): int
+    {
+        static::ensureAdminSeenColumn();
+
+        $cleanIds = array_values(array_filter(array_map('intval', $ids), fn ($id) => $id > 0));
+        if (empty($cleanIds)) {
+            return 0;
+        }
+
+        try {
+            if (!Schema::hasTable('orders') || !Schema::hasColumn('orders', 'admin_seen_at')) {
+                return 0;
+            }
+
+            return (int) static::whereIn('id', $cleanIds)
+                ->whereNotIn('order_status', ['unconfirmed'])
+                ->whereNull('admin_seen_at')
+                ->update(['admin_seen_at' => now()]);
+        } catch (\Throwable $e) {
+            Log::warning('Order::markIdsAsSeen failed: ' . $e->getMessage());
             return 0;
         }
     }

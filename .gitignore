@@ -25,6 +25,12 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 
+# Persistent live SQLite database (never overwritten by Git deploy)
+/storage/app/*.sqlite
+/storage/app/*.sqlite-*
+/storage/app/*.sqlite3
+/storage/app/*.sqlite3-*
+
 # Keep storage directories with .gitkeep
 /public/storage/payment_receipts/*
 !/public/storage/payment_receipts/.gitkeep

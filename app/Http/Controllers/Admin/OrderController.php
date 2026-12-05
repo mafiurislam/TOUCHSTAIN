@@ -20,14 +20,15 @@ class OrderController extends Controller
     {
         Order::ensureAdminSeenColumn();
 
-        // When admin opens Orders (default view from sidebar/notification), mark unseen orders as seen
+        // Read-only on GET so browser prefetch / speculation NEVER clears notifications prematurely.
+        // Notifications are cleared explicitly via POST /admin/orders/mark-seen once the Orders page is visible.
         $isDefaultOrdersView = !$request->filled('status')
             && !$request->filled('payment_status')
             && !$request->filled('search')
             && !$request->filled('date_from')
             && !$request->filled('date_to');
 
-        $newlySeenOrderIds = $isDefaultOrdersView ? Order::markAllAsSeen() : [];
+        $newlySeenOrderIds = $isDefaultOrdersView ? Order::getUnseenIds() : [];
 
         $query = Order::with(['items.product', 'user', 'shipment'])->orderByDesc('id');
 
@@ -77,7 +78,7 @@ class OrderController extends Controller
             'unconfirmed' => Order::where('order_status', 'unconfirmed')->count(),
         ];
 
-        return view('admin.orders.index', compact('orders', 'statusCounts', 'newlySeenOrderIds'));
+        return view('admin.orders.index', compact('orders', 'statusCounts', 'newlySeenOrderIds', 'isDefaultOrdersView'));
     }
 
     /**
@@ -88,17 +89,43 @@ class OrderController extends Controller
         return response()->json([
             'status' => true,
             'unseen_count' => Order::getUnseenCount(),
-        ]);
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
+    }
+
+    /**
+     * Explicitly mark displayed orders as seen when the admin actually opens the Orders page.
+     */
+    public function markSeen(Request $request)
+    {
+        Order::ensureAdminSeenColumn();
+
+        $orderIds = $request->input('order_ids', []);
+        if (is_array($orderIds) && !empty($orderIds)) {
+            Order::markIdsAsSeen($orderIds);
+        } else {
+            Order::markAllAsSeen();
+        }
+
+        return response()->json([
+            'status' => true,
+            'unseen_count' => Order::getUnseenCount(),
+        ])->header('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
     }
 
     /**
      * View detailed order information
      */
-    public function show($id)
+    public function show(Request $request, $id)
     {
         Order::ensureAdminSeenColumn();
         $order = Order::with(['items', 'user', 'shipment.trackingEvents', 'bankTransfer.logs'])->findOrFail($id);
-        if (is_null($order->admin_seen_at) && $order->order_status !== 'unconfirmed') {
+
+        $isPrefetch = $request->headers->has('Sec-Purpose')
+            || $request->headers->has('Purpose')
+            || $request->headers->has('X-Purpose')
+            || $request->headers->has('X-Moz');
+
+        if (!$isPrefetch && is_null($order->admin_seen_at) && $order->order_status !== 'unconfirmed') {
             $order->update(['admin_seen_at' => now()]);
         }
         $deliverySettings = DeliverySetting::getOrCreate();

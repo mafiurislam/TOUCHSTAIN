@@ -15,15 +15,25 @@ if (!file_exists($baseDir . '/.env') && file_exists($baseDir . '/.env.example'))
     @copy($baseDir . '/.env.example', $baseDir . '/.env');
 }
 
-// 2. Ensure SQLite database file exists and is populated
-$sqlitePath = $baseDir . '/database/database.sqlite';
+// 2. Ensure persistent deploy-safe SQLite database exists in storage/app/touchstains.sqlite
+//    (Stored outside Git-tracked database/ folder so Hostinger Git deploys NEVER wipe live orders!)
+$storageAppDir = $baseDir . '/storage/app';
+if (!is_dir($storageAppDir)) {
+    @mkdir($storageAppDir, 0775, true);
+}
+$liveSqlitePath = $storageAppDir . '/touchstains.sqlite';
+$legacySqlitePath = $baseDir . '/database/database.sqlite';
 $sqliteDefault = $baseDir . '/database/database.sqlite.default';
-if (!file_exists($sqlitePath) || filesize($sqlitePath) === 0) {
-    if (file_exists($sqliteDefault) && filesize($sqliteDefault) > 0) {
-        @copy($sqliteDefault, $sqlitePath);
+
+if (!file_exists($liveSqlitePath) || filesize($liveSqlitePath) === 0) {
+    if (file_exists($legacySqlitePath) && filesize($legacySqlitePath) > 0) {
+        @copy($legacySqlitePath, $liveSqlitePath);
+    } elseif (file_exists($sqliteDefault) && filesize($sqliteDefault) > 0) {
+        @copy($sqliteDefault, $liveSqlitePath);
     } else {
-        @touch($sqlitePath);
+        @touch($liveSqlitePath);
     }
+    @chmod($liveSqlitePath, 0664);
 }
 
 // 3. Ensure essential storage and cache directories exist with write permissions

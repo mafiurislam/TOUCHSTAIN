@@ -230,5 +230,60 @@
             cb.checked = master.checked;
         });
     }
+
+    // Explicitly mark orders as seen ONLY when the admin actually opens & views the Orders page
+    (function acknowledgeViewedOrders() {
+        const isDefaultView = {{ !empty($isDefaultOrdersView) ? 'true' : 'false' }};
+        const unseenIds = @json($newlySeenOrderIds ?? []);
+        if (!isDefaultView || !Array.isArray(unseenIds) || unseenIds.length === 0) {
+            return;
+        }
+
+        let acknowledged = false;
+        async function markNow() {
+            if (acknowledged || document.prerendering || document.visibilityState !== 'visible') {
+                return;
+            }
+            acknowledged = true;
+            try {
+                const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+                const res = await fetch('/admin/orders/mark-seen', {
+                    method: 'POST',
+                    credentials: 'same-origin',
+                    cache: 'no-store',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest',
+                        'X-CSRF-TOKEN': csrfMeta ? csrfMeta.getAttribute('content') : ''
+                    },
+                    body: JSON.stringify({ order_ids: unseenIds })
+                });
+                if (!res.ok) {
+                    acknowledged = false;
+                    return;
+                }
+                const data = await res.json();
+                if (data && typeof data.unseen_count !== 'undefined' && typeof window.renderOrderBadges === 'function') {
+                    window.renderOrderBadges(data.unseen_count);
+                }
+            } catch (e) {
+                acknowledged = false;
+            }
+        }
+
+        if (document.prerendering) {
+            document.addEventListener('prerenderingchange', markNow, { once: true });
+        } else if (document.visibilityState === 'visible') {
+            markNow();
+        } else {
+            document.addEventListener('visibilitychange', function onVis() {
+                if (document.visibilityState === 'visible') {
+                    document.removeEventListener('visibilitychange', onVis);
+                    markNow();
+                }
+            });
+        }
+    })();
 </script>
 @endpush

@@ -35,10 +35,21 @@ return [
         'sqlite' => [
             'driver' => 'sqlite',
             'url' => env('DB_URL'),
-            'database' => env('DB_DATABASE', database_path('database.sqlite')),
+            'database' => (static function () {
+                $envDb = env('DB_DATABASE');
+                // Automatically use deploy-safe storage/app/touchstains.sqlite instead of Git-tracked database/database.sqlite
+                if (
+                    !$envDb
+                    || $envDb === 'database/database.sqlite'
+                    || $envDb === database_path('database.sqlite')
+                ) {
+                    return storage_path('app/touchstains.sqlite');
+                }
+                return $envDb;
+            })(),
             'prefix' => '',
             'foreign_key_constraints' => env('DB_FOREIGN_KEYS', true),
-            'busy_timeout' => null,
+            'busy_timeout' => 5000,
             'journal_mode' => null,
             'synchronous' => null,
             'transaction_mode' => 'DEFERRED',

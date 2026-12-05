@@ -35,6 +35,14 @@ class AdminAuthMiddleware
             return redirect()->route('admin.login')->with('error', 'Your administrative account has been deactivated. Please contact the administrator.');
         }
 
-        return $next($request);
+        $response = $next($request);
+
+        // Prevent Hostinger LiteSpeed Cache, proxies, and browsers from serving stale orders or notification counts
+        $response->headers->set('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0, private');
+        $response->headers->set('Pragma', 'no-cache');
+        $response->headers->set('Expires', '0');
+        $response->headers->set('X-LiteSpeed-Cache-Control', 'no-cache');
+
+        return $response;
     }
 }

@@ -798,7 +798,7 @@
 
         // Live polling for new unseen customer orders
         (function initOrderNotifications() {
-            const unseenUrl = "{{ route('admin.orders.unseen-count') }}";
+            const unseenBaseUrl = "/admin/orders/unseen-count";
             const sidebarBadge = document.getElementById('sidebarOrdersBadge');
             const topbarBadge = document.getElementById('topbarOrdersBadge');
             const mobileBadge = document.getElementById('mobileOrdersBadge');
@@ -846,16 +846,19 @@
                 }
             }
 
+            window.renderOrderBadges = renderOrderBadges;
+
             async function pollUnseenOrders() {
-                if (document.hidden) return;
+                if (document.hidden || document.prerendering) return;
                 try {
-                    const res = await fetch(unseenUrl, {
+                    const res = await fetch(unseenBaseUrl + '?_t=' + Date.now(), {
                         method: 'GET',
                         credentials: 'same-origin',
                         cache: 'no-store',
                         headers: {
                             'Accept': 'application/json',
-                            'X-Requested-With': 'XMLHttpRequest'
+                            'X-Requested-With': 'XMLHttpRequest',
+                            'Cache-Control': 'no-cache'
                         }
                     });
                     if (!res.ok) return;
