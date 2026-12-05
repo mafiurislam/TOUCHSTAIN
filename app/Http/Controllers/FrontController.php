@@ -626,7 +626,9 @@ class FrontController extends Controller
 
         $wasUnpaid = $order->payment_status !== 'paid';
 
-        $order->update([
+        Order::ensureAdminSeenColumn();
+
+        $updatePayload = [
             'payment_status' => 'paid',
             'order_status' => 'confirmed',
             'payment_method' => 'razorpay',
@@ -636,7 +638,11 @@ class FrontController extends Controller
             'razorpay_signature' => $razorpaySignature,
             'razorpay_response' => $paymentDetails ? json_encode($paymentDetails) : null,
             'transaction_date' => now()->format('Y-m-d'),
-        ]);
+        ];
+        if ($wasUnpaid || $order->order_status === 'unconfirmed') {
+            $updatePayload['admin_seen_at'] = null;
+        }
+        $order->update($updatePayload);
 
         // Decrement stock & record inventory log on confirmed Razorpay payment
         if ($wasUnpaid) {
@@ -697,11 +703,13 @@ class FrontController extends Controller
                 if ($razorpayOrderId) {
                     $order = Order::where('razorpay_order_id', $razorpayOrderId)->first();
                     if ($order && $order->payment_status !== 'paid') {
+                        Order::ensureAdminSeenColumn();
                         $order->update([
                             'payment_status' => 'paid',
                             'order_status' => 'confirmed',
                             'razorpay_payment_id' => $paymentId,
                             'razorpay_response' => json_encode($payment),
+                            'admin_seen_at' => null,
                         ]);
                         $this->triggerShiprocketAutoDispatch($order);
                     }
@@ -835,6 +843,7 @@ class FrontController extends Controller
         ];
 
         // Cash on Delivery Order placement
+        Order::ensureAdminSeenColumn();
         $earnedPoints = (int)floor($totalAmount * 0.05);
         $order = Order::create([
             'user_id' => $user->id,
@@ -856,6 +865,7 @@ class FrontController extends Controller
             'contact_person_number' => $deliveryAddress['contact_person_number'] ?? $user->phone,
             'earned_loyalty_points' => $earnedPoints,
             'order_note' => $request->input('order_note'),
+            'admin_seen_at' => null,
         ]);
 
         foreach ($verifiedItems as $vi) {
@@ -1166,13 +1176,19 @@ class FrontController extends Controller
 
         $wasUnconfirmed = $order->payment_status !== 'paid' || $order->order_status === 'unconfirmed';
 
-        $order->update([
+        Order::ensureAdminSeenColumn();
+
+        $upiUpdatePayload = [
             'payment_status' => 'paid',
             'order_status' => 'confirmed',
             'utr_number' => $utr,
             'payment_screenshot' => $screenshotPath ?: $order->payment_screenshot,
             'transaction_date' => now()->format('Y-m-d'),
-        ]);
+        ];
+        if ($wasUnconfirmed) {
+            $upiUpdatePayload['admin_seen_at'] = null;
+        }
+        $order->update($upiUpdatePayload);
 
         // Decrement stock & record inventory logs on confirmed payment
         if ($wasUnconfirmed) {

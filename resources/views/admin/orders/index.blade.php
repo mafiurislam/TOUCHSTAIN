@@ -102,8 +102,9 @@
                                 }
                                 $imgUrl = \App\Models\Product::getProductImageUrl($prodImg);
                                 $totalItemsCount = $ord->items->count();
+                                $isNewlyArrived = in_array($ord->id, $newlySeenOrderIds ?? []);
                             @endphp
-                            <tr>
+                            <tr style="{{ $isNewlyArrived ? 'background:#FEF2F2;' : '' }}">
                                 <td>
                                     <input type="checkbox" name="order_ids[]" value="{{ $ord->id }}" class="order-checkbox" style="accent-color:var(--primary)">
                                 </td>
@@ -111,6 +112,9 @@
                                     <a href="{{ route('admin.orders.show', $ord->id) }}" style="color:var(--primary);text-decoration:none">
                                         #{{ $ord->id }}
                                     </a>
+                                    @if($isNewlyArrived)
+                                        <span style="display:inline-block;margin-left:5px;background:#EF4444;color:#fff;font-family:'Plus Jakarta Sans',sans-serif;font-size:9.5px;font-weight:800;padding:2px 6px;border-radius:999px;vertical-align:middle;letter-spacing:0.4px">NEW</span>
+                                    @endif
                                 </td>
                                 <td>
                                     @if($firstItem)

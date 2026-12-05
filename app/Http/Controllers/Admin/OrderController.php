@@ -18,6 +18,17 @@ class OrderController extends Controller
      */
     public function index(Request $request)
     {
+        Order::ensureAdminSeenColumn();
+
+        // When admin opens Orders (default view from sidebar/notification), mark unseen orders as seen
+        $isDefaultOrdersView = !$request->filled('status')
+            && !$request->filled('payment_status')
+            && !$request->filled('search')
+            && !$request->filled('date_from')
+            && !$request->filled('date_to');
+
+        $newlySeenOrderIds = $isDefaultOrdersView ? Order::markAllAsSeen() : [];
+
         $query = Order::with(['items.product', 'user', 'shipment'])->orderByDesc('id');
 
         if ($request->filled('status')) {
@@ -66,7 +77,18 @@ class OrderController extends Controller
             'unconfirmed' => Order::where('order_status', 'unconfirmed')->count(),
         ];
 
-        return view('admin.orders.index', compact('orders', 'statusCounts'));
+        return view('admin.orders.index', compact('orders', 'statusCounts', 'newlySeenOrderIds'));
+    }
+
+    /**
+     * Live JSON endpoint returning the count of unseen customer orders for dashboard badge polling.
+     */
+    public function unseenCount()
+    {
+        return response()->json([
+            'status' => true,
+            'unseen_count' => Order::getUnseenCount(),
+        ]);
     }
 
     /**
@@ -74,7 +96,11 @@ class OrderController extends Controller
      */
     public function show($id)
     {
+        Order::ensureAdminSeenColumn();
         $order = Order::with(['items', 'user', 'shipment.trackingEvents', 'bankTransfer.logs'])->findOrFail($id);
+        if (is_null($order->admin_seen_at) && $order->order_status !== 'unconfirmed') {
+            $order->update(['admin_seen_at' => now()]);
+        }
         $deliverySettings = DeliverySetting::getOrCreate();
 
         return view('admin.orders.show', compact('order', 'deliverySettings'));

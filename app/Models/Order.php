@@ -3,10 +3,16 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Schema;
 
 class Order extends Model
 {
     protected $guarded = [];
+
+    protected static bool $adminSeenChecked = false;
 
     protected $casts = [
         'order_amount' => 'float',
@@ -15,7 +21,84 @@ class Order extends Model
         'coupon_discount_amount' => 'float',
         'delivery_charge' => 'float',
         'delivery_address' => 'array',
+        'admin_seen_at' => 'datetime',
     ];
+
+    /**
+     * Ensure `admin_seen_at` column exists on orders table (zero-downtime self-healing for SQLite/Hostinger).
+     * Existing historical orders are marked seen on first initialization so only newly arrived orders notify.
+     */
+    public static function ensureAdminSeenColumn(): void
+    {
+        if (static::$adminSeenChecked) {
+            return;
+        }
+
+        try {
+            if (Schema::hasTable('orders') && !Schema::hasColumn('orders', 'admin_seen_at')) {
+                Schema::table('orders', function (Blueprint $table) {
+                    $table->timestamp('admin_seen_at')->nullable();
+                });
+
+                DB::table('orders')
+                    ->whereNull('admin_seen_at')
+                    ->whereNotIn('order_status', ['unconfirmed'])
+                    ->update(['admin_seen_at' => now()]);
+            }
+            static::$adminSeenChecked = true;
+        } catch (\Throwable $e) {
+            Log::warning('Order::ensureAdminSeenColumn failed: ' . $e->getMessage());
+        }
+    }
+
+    /**
+     * Count finalized customer orders not yet viewed by the admin.
+     */
+    public static function getUnseenCount(): int
+    {
+        static::ensureAdminSeenColumn();
+
+        try {
+            if (!Schema::hasTable('orders') || !Schema::hasColumn('orders', 'admin_seen_at')) {
+                return 0;
+            }
+
+            return (int) static::whereNotIn('order_status', ['unconfirmed'])
+                ->whereNull('admin_seen_at')
+                ->count();
+        } catch (\Throwable $e) {
+            Log::warning('Order::getUnseenCount failed: ' . $e->getMessage());
+            return 0;
+        }
+    }
+
+    /**
+     * Mark all finalized unseen orders as seen by admin and return their IDs.
+     */
+    public static function markAllAsSeen(): array
+    {
+        static::ensureAdminSeenColumn();
+
+        try {
+            if (!Schema::hasTable('orders') || !Schema::hasColumn('orders', 'admin_seen_at')) {
+                return [];
+            }
+
+            $unseenIds = static::whereNotIn('order_status', ['unconfirmed'])
+                ->whereNull('admin_seen_at')
+                ->pluck('id')
+                ->all();
+
+            if (!empty($unseenIds)) {
+                static::whereIn('id', $unseenIds)->update(['admin_seen_at' => now()]);
+            }
+
+            return $unseenIds;
+        } catch (\Throwable $e) {
+            Log::warning('Order::markAllAsSeen failed: ' . $e->getMessage());
+            return [];
+        }
+    }
 
     public function items()
     {

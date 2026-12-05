@@ -140,6 +140,57 @@
         .nav-badge-danger {
             background: #EF4444;
         }
+        .order-notif-badge {
+            background: linear-gradient(135deg, #EF4444 0%, #DC2626 100%);
+            color: #FFFFFF;
+            min-width: 23px;
+            height: 23px;
+            padding: 0 7px;
+            border-radius: 999px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 11.5px;
+            font-weight: 800;
+            line-height: 1;
+            border: 2px solid #FFFFFF;
+            box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75), 0 2px 8px rgba(220, 38, 38, 0.55);
+            animation: orderNotifPulse 2s infinite;
+        }
+        .order-notif-badge.pop {
+            animation: orderNotifPop 0.45s cubic-bezier(0.22, 1, 0.36, 1), orderNotifPulse 2s infinite 0.45s;
+        }
+        @keyframes orderNotifPulse {
+            0% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.75), 0 2px 8px rgba(220, 38, 38, 0.55); }
+            70% { box-shadow: 0 0 0 7px rgba(239, 68, 68, 0), 0 2px 8px rgba(220, 38, 38, 0.55); }
+            100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0), 0 2px 8px rgba(220, 38, 38, 0.55); }
+        }
+        @keyframes orderNotifPop {
+            0% { transform: scale(0.6); }
+            60% { transform: scale(1.25); }
+            100% { transform: scale(1); }
+        }
+        .sidebar-toggle-btn {
+            position: relative;
+        }
+        .mobile-orders-badge {
+            position: absolute;
+            top: -6px;
+            right: -6px;
+            background: #EF4444;
+            color: #fff;
+            min-width: 18px;
+            height: 18px;
+            padding: 0 4px;
+            border-radius: 999px;
+            font-size: 10px;
+            font-weight: 800;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #fff;
+            line-height: 1;
+        }
 
         /* Main Content Canvas */
         .main-wrapper {
@@ -493,17 +544,20 @@
                 </span>
             </a>
 
-            <a href="{{ route('admin.orders') }}" class="nav-link {{ request()->is('admin/orders*') ? 'active' : '' }}">
+            @php
+                $unseenOrdersCount = \App\Models\Order::getUnseenCount();
+            @endphp
+            <a href="{{ route('admin.orders') }}" class="nav-link {{ request()->is('admin/orders*') ? 'active' : '' }}" id="sidebarOrdersLink">
                 <span class="nav-link-left">
                     <span>🧾</span>
                     <span>Orders</span>
                 </span>
-                @php
-                    $pendingOrdCount = \App\Models\Order::where('order_status', 'pending')->count();
-                @endphp
-                @if($pendingOrdCount > 0)
-                    <span class="nav-badge nav-badge-danger">{{ $pendingOrdCount }}</span>
-                @endif
+                <span id="sidebarOrdersBadge"
+                      class="nav-badge nav-badge-danger order-notif-badge"
+                      style="{{ $unseenOrdersCount > 0 ? '' : 'display:none;' }}"
+                      title="{{ $unseenOrdersCount }} new order(s)">
+                    {{ $unseenOrdersCount }}
+                </span>
             </a>
 
             <a href="{{ url('/admin/delivery') }}" class="nav-link {{ request()->is('admin/delivery*') ? 'active' : '' }}">
@@ -594,6 +648,7 @@
             <div class="topbar-left">
                 <button type="button" class="sidebar-toggle-btn" onclick="toggleSidebar()" title="Toggle Sidebar">
                     ☰
+                    <span id="mobileOrdersBadge" class="mobile-orders-badge" style="{{ ($unseenOrdersCount ?? 0) > 0 ? '' : 'display:none;' }}">{{ $unseenOrdersCount ?? 0 }}</span>
                 </button>
                 <div>
                     <div class="welcome-text">
@@ -614,9 +669,9 @@
             <div class="topbar-right">
                 
                 <!-- Notification Bell -->
-                <a href="{{ route('admin.orders') }}" class="icon-btn" title="Pending Orders">
+                <a href="{{ route('admin.orders') }}" class="icon-btn" title="New Orders">
                     <span>🔔</span>
-                    <span class="icon-badge">{{ $pendingOrdCount ?? 0 }}</span>
+                    <span id="topbarOrdersBadge" class="icon-badge" style="{{ ($unseenOrdersCount ?? 0) > 0 ? '' : 'display:none;' }}">{{ $unseenOrdersCount ?? 0 }}</span>
                 </a>
 
                 <!-- Messages -->
@@ -730,6 +785,87 @@
                 }
             }
         }
+
+        // Live polling for new unseen customer orders
+        (function initOrderNotifications() {
+            const unseenUrl = "{{ route('admin.orders.unseen-count') }}";
+            const sidebarBadge = document.getElementById('sidebarOrdersBadge');
+            const topbarBadge = document.getElementById('topbarOrdersBadge');
+            const mobileBadge = document.getElementById('mobileOrdersBadge');
+            let lastKnownCount = {{ (int) ($unseenOrdersCount ?? 0) }};
+
+            function renderOrderBadges(count) {
+                const n = Math.max(0, parseInt(count, 10) || 0);
+                const increased = n > lastKnownCount;
+                lastKnownCount = n;
+
+                if (sidebarBadge) {
+                    if (n > 0) {
+                        sidebarBadge.textContent = n;
+                        sidebarBadge.title = n + ' new order(s)';
+                        sidebarBadge.style.display = 'inline-flex';
+                        if (increased) {
+                            sidebarBadge.classList.remove('pop');
+                            void sidebarBadge.offsetWidth;
+                            sidebarBadge.classList.add('pop');
+                        }
+                    } else {
+                        sidebarBadge.textContent = '0';
+                        sidebarBadge.style.display = 'none';
+                    }
+                }
+
+                if (topbarBadge) {
+                    if (n > 0) {
+                        topbarBadge.textContent = n;
+                        topbarBadge.style.display = 'flex';
+                    } else {
+                        topbarBadge.textContent = '0';
+                        topbarBadge.style.display = 'none';
+                    }
+                }
+
+                if (mobileBadge) {
+                    if (n > 0) {
+                        mobileBadge.textContent = n;
+                        mobileBadge.style.display = 'inline-flex';
+                    } else {
+                        mobileBadge.textContent = '0';
+                        mobileBadge.style.display = 'none';
+                    }
+                }
+            }
+
+            async function pollUnseenOrders() {
+                if (document.hidden) return;
+                try {
+                    const res = await fetch(unseenUrl, {
+                        method: 'GET',
+                        credentials: 'same-origin',
+                        cache: 'no-store',
+                        headers: {
+                            'Accept': 'application/json',
+                            'X-Requested-With': 'XMLHttpRequest'
+                        }
+                    });
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    if (data && typeof data.unseen_count !== 'undefined') {
+                        renderOrderBadges(data.unseen_count);
+                    }
+                } catch (err) {
+                    // Silently ignore transient network hiccups
+                }
+            }
+
+            setInterval(pollUnseenOrders, 10000);
+            document.addEventListener('visibilitychange', function() {
+                if (!document.hidden) {
+                    pollUnseenOrders();
+                }
+            });
+            window.addEventListener('focus', pollUnseenOrders);
+        })();
     </script>
     @stack('scripts')
 </body>

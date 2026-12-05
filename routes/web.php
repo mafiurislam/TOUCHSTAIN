@@ -153,6 +153,7 @@ Route::prefix('admin')->middleware([AdminAuthMiddleware::class])->group(function
 
     // Orders Management
     Route::get('/orders', [OrderController::class, 'index'])->name('admin.orders');
+    Route::get('/orders/unseen-count', [OrderController::class, 'unseenCount'])->name('admin.orders.unseen-count');
     Route::get('/orders/{id}', [OrderController::class, 'show'])->name('admin.orders.show');
     Route::post('/orders/{id}/status', [OrderController::class, 'updateStatus'])->name('admin.orders.status');
     Route::get('/orders/{id}/invoice', [OrderController::class, 'invoice'])->name('admin.orders.invoice');
