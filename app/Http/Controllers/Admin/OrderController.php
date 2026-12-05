@@ -198,7 +198,7 @@ class OrderController extends Controller
     }
 
     /**
-     * Bulk update orders status
+     * Bulk update orders status (or permanently delete when 'final_delete_confirm' is selected)
      */
     public function bulkStatus(Request $request)
     {
@@ -206,7 +206,23 @@ class OrderController extends Controller
         $newStatus = $request->input('bulk_status');
 
         if (empty($orderIds) || empty($newStatus)) {
-            return back()->with('error', 'Please select at least one order and a target status.');
+            return back()->with('error', 'Please select at least one order and an action.');
+        }
+
+        if ($newStatus === 'final_delete_confirm') {
+            $ordersToDelete = Order::with(['items', 'shipments.trackingEvents', 'returns', 'bankTransfers', 'bankTransferLogs'])
+                ->whereIn('id', $orderIds)
+                ->get();
+
+            $deletedIds = [];
+            foreach ($ordersToDelete as $ord) {
+                $deletedIds[] = $ord->id;
+                $this->deleteOrderCompletely($ord);
+            }
+
+            AuditLog::record('Orders', 'Bulk Delete Orders', 'Permanently deleted ' . count($deletedIds) . ' order(s): #' . implode(', #', $deletedIds));
+
+            return redirect()->route('admin.orders')->with('success', 'Permanently deleted ' . count($deletedIds) . ' order(s)!');
         }
 
         Order::whereIn('id', $orderIds)->update(['order_status' => $newStatus]);
@@ -216,40 +232,53 @@ class OrderController extends Controller
     }
 
     /**
+     * Permanently delete an order and all associated child records safely
+     */
+    protected function deleteOrderCompletely(Order $order): void
+    {
+        // Cancel Shiprocket shipments gracefully if present
+        foreach ($order->shipments as $shipment) {
+            if (!empty($shipment->shiprocket_order_id)) {
+                try {
+                    $deliveryManager = app(\App\Services\Delivery\DeliveryManager::class);
+                    $deliveryManager->driver()->cancelShipment($shipment);
+                } catch (\Throwable $e) {
+                    // Ignore external API cancellation errors and proceed with local deletion
+                }
+            }
+            try {
+                $shipment->trackingEvents()->delete();
+            } catch (\Throwable $e) {}
+            $shipment->delete();
+        }
+
+        try {
+            $order->returns()->delete();
+        } catch (\Throwable $e) {}
+
+        try {
+            $order->bankTransferLogs()->delete();
+        } catch (\Throwable $e) {}
+
+        try {
+            $order->bankTransfers()->delete();
+        } catch (\Throwable $e) {}
+
+        $order->items()->delete();
+        $order->delete();
+    }
+
+    /**
      * Delete an order and its associated shipment and tracking data
      */
     public function destroy(Request $request, $id)
     {
-        $order = Order::with(['items', 'shipment.trackingEvents', 'bankTransfer'])->findOrFail($id);
-
-        // If shipment exists on Shiprocket, attempt cancellation gracefully
-        if ($order->shipment && !empty($order->shipment->shiprocket_order_id)) {
-            try {
-                $deliveryManager = app(\App\Services\Delivery\DeliveryManager::class);
-                $deliveryManager->driver()->cancelShipment($order->shipment);
-            } catch (\Throwable $e) {
-                // Ignore Shiprocket cancellation error and proceed with deletion
-            }
-        }
-
-        // Delete associated tracking events and shipment
-        if ($order->shipment) {
-            $order->shipment->trackingEvents()->delete();
-            $order->shipment->delete();
-        }
-
-        // Delete order items
-        $order->items()->delete();
-
-        // Delete bank transfer if any
-        if ($order->bankTransfer) {
-            $order->bankTransfer->delete();
-        }
+        $order = Order::with(['items', 'shipments.trackingEvents', 'returns', 'bankTransfers', 'bankTransferLogs'])->findOrFail($id);
 
         $orderId = $order->id;
-        $order->delete();
+        $this->deleteOrderCompletely($order);
 
-        AuditLog::record('Orders', 'Delete Order', "Order #{$orderId} deleted by admin");
+        AuditLog::record('Orders', 'Delete Order', "Order #{$orderId} permanently deleted by admin");
 
         if ($request->wantsJson() || $request->ajax()) {
             return response()->json([
@@ -258,6 +287,6 @@ class OrderController extends Controller
             ]);
         }
 
-        return redirect()->route('admin.orders')->with('success', "Order #{$orderId} deleted successfully!");
+        return redirect()->route('admin.orders')->with('success', "Order #{$orderId} deleted permanently!");
     }
 }

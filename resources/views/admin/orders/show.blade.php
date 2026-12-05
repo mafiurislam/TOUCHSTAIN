@@ -51,12 +51,9 @@
                 <a href="{{ url('/admin/delivery') }}" class="btn-action" style="background:#E6F4EA;color:#01684B;border:1px solid #01684B">
                     🚚 Shiprocket Hub
                 </a>
-                <form action="{{ route('admin.orders.delete', $order->id) }}" method="POST" style="margin:0" onsubmit="return confirm('Are you sure you want to permanently delete Order #{{ $order->id }}?')">
-                    @csrf
-                    <button type="submit" class="btn-action" style="background:#FEF2F2;border:1px solid #FCA5A5;color:#DC2626">
-                        🗑️ Delete Order
-                    </button>
-                </form>
+                <button type="button" class="btn-action" style="background:#FEF2F2;border:1px solid #FCA5A5;color:#DC2626" onclick="document.getElementById('showDeleteOrderModal').style.display='flex'">
+                    🗑️ Delete Order
+                </button>
             </div>
         </div>
 
@@ -339,6 +336,33 @@
 
         </div>
 
+    </div>
+
+    <!-- Delete Confirmation Modal (Final Delete Confirm) -->
+    <div id="showDeleteOrderModal" onclick="if(event.target===this){this.style.display='none'}" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.55);backdrop-filter:blur(3px);z-index:2000;align-items:center;justify-content:center;padding:16px">
+        <div style="background:#fff;border-radius:16px;width:100%;max-width:440px;padding:24px;box-shadow:0 20px 50px rgba(0,0,0,0.25);border:1px solid #E2E8F0">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px">
+                <h3 style="font-size:17px;font-weight:800;color:#DC2626;margin:0">🗑️ Delete Order #{{ $order->id }}</h3>
+                <button type="button" onclick="document.getElementById('showDeleteOrderModal').style.display='none'" style="border:none;background:#F1F5F9;width:30px;height:30px;border-radius:8px;cursor:pointer;font-size:16px;font-weight:800;color:#475569">&times;</button>
+            </div>
+            <div style="background:#FEF2F2;border:1px solid #FECACA;border-radius:10px;padding:12px 14px;font-size:12.5px;color:#991B1B;margin-bottom:16px">
+                This order will be <strong>permanently deleted</strong> and will no longer appear in your dashboard.
+            </div>
+            <form action="{{ route('admin.orders.delete', $order->id) }}" method="POST" onsubmit="if(document.getElementById('showDeleteConfirmSelect').value!=='final_delete_confirm'){alert('Please select Final Delete Confirm first.');return false;}return true;">
+                @csrf
+                <div style="margin-bottom:18px">
+                    <label for="showDeleteConfirmSelect" style="display:block;font-size:12.5px;font-weight:700;color:#1E293B;margin-bottom:6px">Select Confirmation Option *</label>
+                    <select id="showDeleteConfirmSelect" name="delete_confirmation" required onchange="const b=document.getElementById('showConfirmDelBtn');const ok=this.value==='final_delete_confirm';b.disabled=!ok;b.style.opacity=ok?'1':'0.5';b.style.cursor=ok?'pointer':'not-allowed';" style="width:100%;padding:10px 12px;border:1.5px solid #CBD5E1;border-radius:10px;font-size:13.5px;font-weight:600;background:#F8FAFC;color:#0F172A">
+                        <option value="">-- Select Option --</option>
+                        <option value="final_delete_confirm">Final Delete Confirm</option>
+                    </select>
+                </div>
+                <div style="display:flex;gap:10px;justify-content:flex-end">
+                    <button type="button" onclick="document.getElementById('showDeleteOrderModal').style.display='none'" class="btn-action" style="background:#F1F5F9;color:#334155">Cancel</button>
+                    <button type="submit" id="showConfirmDelBtn" disabled class="btn-action" style="background:#DC2626;color:#fff;opacity:0.5;cursor:not-allowed">🗑️ Delete Order Permanently</button>
+                </div>
+            </form>
+        </div>
     </div>
 
 </body>
