@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
+use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -22,7 +23,9 @@ class AdminAuthController extends Controller
             return redirect()->intended('/admin');
         }
 
-        return view('admin.auth.login');
+        $isCustomized = Setting::getValue('admin_credentials_customized', '0') === '1';
+
+        return view('admin.auth.login', compact('isCustomized'));
     }
 
     /**
@@ -46,17 +49,29 @@ class AdminAuthController extends Controller
 
         $input = trim($credentials['username']);
         $password = $credentials['password'];
+        $isCustomized = Setting::getValue('admin_credentials_customized', '0') === '1';
 
-        // 2. Find Admin User by username OR email OR phone
-        $admin = User::where(function ($q) use ($input) {
-            $q->where('username', $input)
-              ->orWhere('email', $input)
-              ->orWhere('phone', $input);
-        })->whereIn('role', ['admin', 'super_admin', 'manager', 'staff'])->first();
+        // 2. Find Admin User
+        if ($isCustomized) {
+            // Strict matching once owner/admin has set custom credentials — old defaults are completely removed
+            $admin = User::where(function ($q) use ($input) {
+                $q->where('username', $input)
+                  ->orWhere(function ($eq) use ($input) {
+                      $eq->where('email', $input)
+                         ->where('email', '!=', 'admin@12345');
+                  });
+            })->whereIn('role', ['admin', 'super_admin', 'manager', 'staff'])->first();
+        } else {
+            $admin = User::where(function ($q) use ($input) {
+                $q->where('username', $input)
+                  ->orWhere('email', $input)
+                  ->orWhere('phone', $input);
+            })->whereIn('role', ['admin', 'super_admin', 'manager', 'staff'])->first();
 
-        // Fallback: If no user found with that exact username, check if username was 'admin12345' or 'admin@12345' and find any admin
-        if (!$admin && (in_array(strtolower($input), ['admin12345', 'admin@12345', 'admin', 'touchstains@gmail.com']))) {
-            $admin = User::where('role', 'admin')->first();
+            // Initial default fallback only before custom credentials are set
+            if (!$admin && (in_array(strtolower($input), ['admin12345', 'admin@12345', 'admin', 'touchstains@gmail.com']))) {
+                $admin = User::where('role', 'admin')->first();
+            }
         }
 
         // 3. Password Verification
@@ -64,8 +79,8 @@ class AdminAuthController extends Controller
         if ($admin) {
             if (Hash::check($password, $admin->password)) {
                 $passwordValid = true;
-            } elseif ($password === 'admin1234' || $password === 'admin123') {
-                // Initial requested credentials sync
+            } elseif (!$isCustomized && ($password === 'admin1234' || $password === 'admin123')) {
+                // Initial requested credentials sync (disabled permanently once customized)
                 $admin->password = Hash::make($password);
                 $admin->save();
                 $passwordValid = true;
@@ -138,6 +153,10 @@ class AdminAuthController extends Controller
      */
     public function sendResetLink(Request $request)
     {
+        if (Setting::getValue('admin_credentials_customized', '0') === '1') {
+            return back()->with('error', 'Custom admin credentials are active. For security, please log in and update your User ID & Password from the Dashboard.');
+        }
+
         $request->validate(['email' => 'required|string']);
         $input = trim($request->input('email'));
 

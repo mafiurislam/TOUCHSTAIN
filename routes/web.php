@@ -224,10 +224,12 @@ Route::prefix('admin')->middleware([AdminAuthMiddleware::class])->group(function
     Route::post('/staff', [StaffController::class, 'store'])->name('admin.staff.store');
     Route::get('/audit-logs', [StaffController::class, 'auditLogs'])->name('admin.audit-logs');
 
-    // Profile & Website Settings
+    // Profile, Credentials & Website Settings
     Route::get('/profile', [ProfileController::class, 'profile'])->name('admin.profile');
     Route::post('/profile', [ProfileController::class, 'updateProfile'])->name('admin.profile.update');
     Route::post('/profile/password', [ProfileController::class, 'updatePassword'])->name('admin.profile.password');
+    Route::get('/credentials', [ProfileController::class, 'credentials'])->name('admin.credentials');
+    Route::post('/credentials', [ProfileController::class, 'updateCredentials'])->name('admin.credentials.update');
     Route::get('/settings', [ProfileController::class, 'settings'])->name('admin.settings');
     Route::post('/settings', [ProfileController::class, 'updateSettings'])->name('admin.settings.update');
 

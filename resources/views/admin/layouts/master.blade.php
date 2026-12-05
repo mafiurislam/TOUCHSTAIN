@@ -629,6 +629,13 @@
                 </span>
             </a>
 
+            <a href="{{ route('admin.credentials') }}" class="nav-link {{ request()->is('admin/credentials*') ? 'active' : '' }}">
+                <span class="nav-link-left">
+                    <span>🔑</span>
+                    <span>User ID & Password Change</span>
+                </span>
+            </a>
+
             <a href="{{ url('/') }}" target="_blank" class="nav-link" style="margin-top:14px;border:1px dashed rgba(255,255,255,0.3)">
                 <span class="nav-link-left">
                     <span>🌐</span>
@@ -689,10 +696,13 @@
                     <div id="profileDropdownMenu" style="display:none;position:absolute;right:0;top:48px;background:#fff;border:1px solid var(--border);border-radius:12px;width:210px;box-shadow:var(--shadow-lg);padding:8px;z-index:999">
                         <div style="padding:8px 12px;border-bottom:1px solid #F1F5F9;margin-bottom:6px">
                             <div style="font-weight:700;font-size:13px">{{ auth()->user()->name ?? 'Admin' }}</div>
-                            <div style="font-size:11px;color:var(--text-muted)">{{ auth()->user()->email ?? 'admin@12345' }}</div>
+                            <div style="font-size:11px;color:var(--text-muted)">{{ auth()->user()->username ?: (auth()->user()->email ?? 'Admin') }}</div>
                         </div>
                         <a href="{{ route('admin.profile') }}" style="display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:13px;color:var(--text-dark);text-decoration:none;border-radius:6px" onmouseover="this.style.background='#F1F5F9'" onmouseout="this.style.background='transparent'">
                             👤 Admin Profile
+                        </a>
+                        <a href="{{ route('admin.credentials') }}" style="display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:13px;color:var(--text-dark);text-decoration:none;border-radius:6px" onmouseover="this.style.background='#F1F5F9'" onmouseout="this.style.background='transparent'">
+                            🔑 User ID & Password
                         </a>
                         <a href="{{ route('admin.settings') }}" style="display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:13px;color:var(--text-dark);text-decoration:none;border-radius:6px" onmouseover="this.style.background='#F1F5F9'" onmouseout="this.style.background='transparent'">
                             ⚙️ Preferences

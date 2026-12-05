@@ -12,6 +12,7 @@ class User extends Authenticatable
 
     protected $fillable = [
         'name',
+        'username',
         'email',
         'phone',
         'password',
@@ -19,6 +20,10 @@ class User extends Authenticatable
         'loyalty_points',
         'referral_code',
         'role',
+        'status',
+        'must_change_password',
+        'last_login_at',
+        'last_login_ip',
     ];
 
     protected $hidden = [

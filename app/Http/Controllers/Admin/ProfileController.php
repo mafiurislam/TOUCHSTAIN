@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Admin;
 use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\Setting;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Hash;
@@ -51,9 +52,11 @@ class ProfileController extends Controller
             'new_password' => 'required|string|min:6|confirmed',
         ]);
 
+        $isCustomized = Setting::getValue('admin_credentials_customized', '0') === '1';
+
         if (!Hash::check($validated['current_password'], $user->password)) {
-            // Also accept if current password was initial admin1234
-            if ($validated['current_password'] !== 'admin1234' && $validated['current_password'] !== 'admin123') {
+            // Only accept initial default password before custom credentials have been set
+            if ($isCustomized || ($validated['current_password'] !== 'admin1234' && $validated['current_password'] !== 'admin123')) {
                 return back()->with('error', 'Your current password does not match our records.');
             }
         }
@@ -63,9 +66,91 @@ class ProfileController extends Controller
             'must_change_password' => false,
         ]);
 
+        Setting::setValue('admin_credentials_customized', '1');
+        Setting::setValue('admin_credentials_updated_at', now()->toDateTimeString());
+
         AuditLog::record('Profile', 'Password Change', "Admin updated account password");
 
         return back()->with('success', 'Password updated successfully! Your account is now secured.');
+    }
+
+    /**
+     * Dedicated User ID & Password Change Page
+     */
+    public function credentials()
+    {
+        $user = Auth::user();
+        $isCustomized = Setting::getValue('admin_credentials_customized', '0') === '1';
+        $lastUpdatedAt = Setting::getValue('admin_credentials_updated_at');
+
+        return view('admin.credentials.index', compact('user', 'isCustomized', 'lastUpdatedAt'));
+    }
+
+    /**
+     * Replace Admin User ID (Username) and Password — old credentials are permanently removed
+     */
+    public function updateCredentials(Request $request)
+    {
+        $user = Auth::user();
+
+        $validated = $request->validate([
+            'new_username' => [
+                'required',
+                'string',
+                'min:3',
+                'max:60',
+                'regex:/^[A-Za-z0-9._@-]+$/',
+                'unique:users,username,' . $user->id,
+            ],
+            'new_password' => 'required|string|min:6|max:100|confirmed',
+        ], [
+            'new_username.required' => 'Please enter or generate a new User ID.',
+            'new_username.min' => 'User ID must be at least 3 characters long.',
+            'new_username.regex' => 'User ID may only contain letters, numbers, dots (.), underscores (_), hyphens (-), and @.',
+            'new_username.unique' => 'This User ID is already in use. Please choose another User ID.',
+            'new_password.required' => 'Please enter or generate a new password.',
+            'new_password.min' => 'New password must be at least 6 characters long.',
+            'new_password.confirmed' => 'Confirm Password does not match New Password.',
+        ]);
+
+        $oldUsername = (string) ($user->username ?: $user->email ?: 'admin12345');
+        $newUsername = trim($validated['new_username']);
+
+        $user->username = $newUsername;
+        $user->password = Hash::make($validated['new_password']);
+        $user->must_change_password = false;
+
+        // Remove old default email alias (admin@12345) or old username-matching email so old login can never work again
+        if (filter_var($newUsername, FILTER_VALIDATE_EMAIL) && !User::where('email', $newUsername)->where('id', '!=', $user->id)->exists()) {
+            $user->email = $newUsername;
+        } elseif ($user->email === 'admin@12345' || strcasecmp((string) $user->email, $oldUsername) === 0) {
+            $safeSlug = strtolower(preg_replace('/[^a-zA-Z0-9._-]/', '', $newUsername)) ?: ('admin' . $user->id);
+            $candidateEmail = $safeSlug . '@admin.touchstains.local';
+            if (User::where('email', $candidateEmail)->where('id', '!=', $user->id)->exists()) {
+                $candidateEmail = $safeSlug . '_' . $user->id . '@admin.touchstains.local';
+            }
+            $user->email = $candidateEmail;
+        }
+
+        $user->save();
+
+        Setting::setValue('admin_credentials_customized', '1');
+        Setting::setValue('admin_credentials_updated_at', now()->toDateTimeString());
+
+        // Keep current admin session active cleanly with the updated user record
+        Auth::login($user->fresh(), true);
+        $request->session()->regenerate();
+
+        AuditLog::record(
+            'Security',
+            'User ID & Password Changed',
+            "Admin login credentials updated: User ID changed from '{$oldUsername}' to '{$newUsername}'. Old credentials removed."
+        );
+
+        return redirect()
+            ->route('admin.credentials')
+            ->with('success', "New User ID ({$newUsername}) & Password saved successfully! Your old User ID and password have been permanently removed.")
+            ->with('saved_new_username', $newUsername);
     }
 
     /**

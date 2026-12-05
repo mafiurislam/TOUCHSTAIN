@@ -14,7 +14,10 @@
                 @csrf
 
                 <div style="margin-bottom:14px">
-                    <label style="font-size:12.5px;font-weight:700;display:block;margin-bottom:6px">Username (Fixed)</label>
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+                        <label style="font-size:12.5px;font-weight:700;display:block">User ID / Username</label>
+                        <a href="{{ route('admin.credentials') }}" style="font-size:12px;font-weight:700;color:var(--primary);text-decoration:none">🔑 Change User ID & Password →</a>
+                    </div>
                     <input type="text" value="{{ $user->username ?: 'admin12345' }}" readonly style="width:100%;padding:9px 12px;border:1.5px solid var(--border);border-radius:8px;background:#F8FAFC;font-family:monospace;font-weight:700">
                 </div>
 
