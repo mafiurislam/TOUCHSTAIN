@@ -258,7 +258,7 @@
                 <label for="username">User ID / Username</label>
                 <div class="input-wrapper">
                     <span class="input-icon">👤</span>
-                    <input type="text" name="username" id="username" class="form-control" value="{{ old('username', !empty($isCustomized) ? '' : 'admin12345') }}" placeholder="{{ !empty($isCustomized) ? 'Enter your Admin User ID' : 'admin12345 or admin@12345' }}" required autofocus>
+                    <input type="text" name="username" id="username" class="form-control" value="{{ old('username') }}" placeholder="Enter your Admin User ID" autocomplete="username" required autofocus>
                 </div>
             </div>
 
@@ -266,7 +266,7 @@
                 <label for="password">Password</label>
                 <div class="input-wrapper">
                     <span class="input-icon">🔒</span>
-                    <input type="password" name="password" id="password" class="form-control" placeholder="••••••••••••" value="{{ !empty($isCustomized) ? '' : 'admin1234' }}" required>
+                    <input type="password" name="password" id="password" class="form-control" placeholder="Enter your password" autocomplete="current-password" required>
                     <button type="button" class="toggle-pwd" onclick="togglePasswordVisibility()" title="Show/Hide Password">👁️</button>
                 </div>
             </div>
@@ -285,19 +285,10 @@
             </button>
         </form>
 
-        @if(empty($isCustomized))
-            <div class="credentials-pill">
-                <div style="font-weight:700;color:#F1F5F9;margin-bottom:4px">🔑 Initial Credentials:</div>
-                <div>Username: <code>admin12345</code> (or <code>admin@12345</code>)</div>
-                <div style="margin-top:2px">Password: <code>admin1234</code> (or <code>admin123</code>)</div>
-                <div style="font-size:11px;margin-top:6px;opacity:0.8">Protected by bcrypt hashing & Rate-Limiter (5 attempts max).</div>
-            </div>
-        @else
-            <div class="credentials-pill" style="text-align:center">
-                <div style="font-weight:700;color:#6EE7B7;margin-bottom:2px">🛡️ Custom Admin Credentials Active</div>
-                <div style="font-size:11px;opacity:0.85">Sign in with your updated User ID & Password. Protected by bcrypt & rate limiting.</div>
-            </div>
-        @endif
+        <div class="credentials-pill" style="text-align:center">
+            <div style="font-weight:700;color:#6EE7B7;margin-bottom:2px">🛡️ Secure Super Admin Access</div>
+            <div style="font-size:11px;opacity:0.85">Authorized administrators only. Protected by bcrypt encryption &amp; rate limiting.</div>
+        </div>
 
     </div>
 

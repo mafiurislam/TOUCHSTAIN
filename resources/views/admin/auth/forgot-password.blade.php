@@ -74,7 +74,7 @@
         <form action="{{ route('admin.send-reset') }}" method="POST">
             @csrf
             <label style="font-size:12.5px;font-weight:600">Admin Email or Username</label>
-            <input type="text" name="email" class="form-control" placeholder="admin12345 or admin@12345" required autofocus>
+            <input type="text" name="email" class="form-control" placeholder="Enter your Admin User ID or Email" required autofocus>
 
             <button type="submit" class="btn-submit">Restore Password</button>
         </form>
