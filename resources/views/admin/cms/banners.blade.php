@@ -123,7 +123,7 @@
 
 @section('content')
 
-    @if ($errors->any())
+    @if (isset($errors) && $errors->any())
         <div style="background:#FEF2F2;border:1.5px solid #FECACA;color:#991B1B;border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:13px">
             <strong>⚠️ Please fix the following:</strong>
             <ul style="margin:6px 0 0 18px;padding:0">
@@ -258,7 +258,7 @@
                                     >
                                         ✏️ Edit
                                     </button>
-                                    <form action="{{ route('admin.banners.delete', $ban->id) }}" method="POST" onsubmit="return confirm('Delete this banner slide?')" style="margin:0">
+                                    <form action="{{ route('admin.banners.delete', $ban->id) }}" method="POST" data-confirm-delete="Delete banner slide '{{ addslashes($ban->title) }}'?" style="margin:0">
                                         @csrf
                                         <button type="submit" class="btn-secondary" style="padding:3px 8px;font-size:11px;color:#DC2626">Delete</button>
                                     </form>

@@ -211,8 +211,13 @@
     </div>
 
     <!-- Quick Action Helpline & Tracking Buttons -->
+    @php
+        $soPhone = !empty($settings['ecommerce_phone']) ? $settings['ecommerce_phone'] : '+91 7679416294';
+        $soDigits = preg_replace('/\D+/', '', trim(explode('/', $soPhone)[0]));
+        $soWaDigits = strlen($soDigits) === 10 ? ('91' . $soDigits) : ($soDigits ?: '917679416294');
+    @endphp
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap">
-        <a href="https://wa.me/917679416294?text=Hi%20Touchstains%2C%20I%20scanned%20Order%20ORD-{{ $order->id }}" target="_blank" style="background:#25D366;color:#fff;padding:12px 22px;border-radius:8px;font-size:13.5px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:8px;box-shadow:0 2px 8px rgba(37,211,102,0.3)">
+        <a href="https://wa.me/{{ $soWaDigits }}?text=Hi%20Touchstains%2C%20I%20scanned%20Order%20ORD-{{ $order->id }}" target="_blank" style="background:#25D366;color:#fff;padding:12px 22px;border-radius:8px;font-size:13.5px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:8px;box-shadow:0 2px 8px rgba(37,211,102,0.3)">
             <span>💬</span> WhatsApp Help & Support
         </a>
         <a href="{{ url('/track-order?id=' . $order->id) }}" class="btn-primary" style="padding:12px 22px;font-size:13.5px">

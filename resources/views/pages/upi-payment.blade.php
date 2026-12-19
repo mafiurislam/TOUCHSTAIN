@@ -137,7 +137,7 @@
             <!-- Order Items Quick Summary -->
             <div style="border-top:1px solid #E2E8F0;padding-top:16px;display:flex;justify-content:space-between;align-items:center;font-size:12.5px;color:#64748B;flex-wrap:wrap;gap:10px">
                 <div>
-                    Need help? Helpline: <strong style="color:#0F172A">+91 7679416294</strong>
+                    Need help? Helpline: <strong style="color:#0F172A">{{ !empty($settings['ecommerce_phone']) ? $settings['ecommerce_phone'] : '+91 7679416294' }}</strong>
                 </div>
                 <div>
                     <a href="{{ url('/orders') }}" style="color:#01684B;font-weight:700;text-decoration:none">View All Orders &rarr;</a>

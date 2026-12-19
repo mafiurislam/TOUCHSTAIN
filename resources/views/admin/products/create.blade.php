@@ -100,7 +100,7 @@
             <a href="{{ route('admin.products') }}" class="btn-secondary">← Back to Product List</a>
         </div>
 
-        <form action="{{ route('admin.products.store') }}" method="POST" enctype="multipart/form-data">
+        <form action="{{ route('admin.products.store') }}" method="POST" enctype="multipart/form-data" id="createProductForm">
             @csrf
 
             <!-- Basic Details -->
@@ -222,11 +222,36 @@
             <h3 style="font-size:15px;font-weight:800;color:var(--primary);margin:24px 0 14px">3. Product Media &amp; Description</h3>
             <div class="form-grid">
                 <div class="form-group" style="grid-column: 1 / -1">
-                    <label for="images" style="font-weight:700;font-size:13px">🖼️ Product Images (Multiple allowed)</label>
+                    <!-- Main Thumbnail Image -->
+                    <div style="margin-bottom:16px;background:#F8FAFC;border:1.5px solid var(--border);border-radius:12px;padding:14px 16px">
+                        <label for="thumbnail_image" style="font-weight:800;font-size:13.5px;color:#0F172A;display:block;margin-bottom:6px">
+                            ★ Main Thumbnail Image (প্রোডাক্টের মেইন থাম্বনেইল ছবি)
+                        </label>
+                        <div style="border:1.5px dashed #CBD5E1;border-radius:10px;padding:12px 14px;background:#fff">
+                            <input type="file" name="thumbnail_image" id="thumbnail_image" accept="image/*" style="width:100%;font-size:13px" onchange="previewMainThumbnail(event)">
+                            <small style="color:var(--text-muted);font-size:11.5px;display:block;margin-top:6px">
+                                এটি প্রোডাক্ট কার্ড এবং গ্যালারির প্রথম মেইন থাম্বনেইল হিসেবে দেখাবে (PNG, JPG, WebP up to 20MB)।
+                            </small>
+                            <div id="mainThumbPreviewWrap" style="display:none;margin-top:12px;max-width:140px">
+                                <div class="img-thumb-card" style="border-color:#10B981">
+                                    <button type="button" class="img-corner-cross-btn" onclick="clearMainThumbnail()" title="Remove thumbnail">✕</button>
+                                    <div class="img-thumb-box"><img id="mainThumbPreviewImg" src="" alt="Main Thumbnail"></div>
+                                    <div class="img-thumb-footer"><span style="color:#166534;background:#DCFCE7;padding:2px 6px;border-radius:5px">★ Main Thumbnail</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Gallery Images (Multiple) -->
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px">
+                        <label for="imagesPicker" style="font-weight:800;font-size:13.5px;color:#0F172A;margin:0">🖼️ Product Gallery Images (নিচের গ্যালারি ফটো — একাধিক ছবি আপলোড করুন)</label>
+                        <span id="createGalleryCountBadge" class="status-badge status-info">0 Gallery Selected</span>
+                    </div>
                     <div style="border:1.5px dashed #CBD5E1;border-radius:10px;padding:12px 14px;background:#fff">
-                        <input type="file" name="images[]" id="images" multiple accept="image/*" style="width:100%;font-size:13px">
+                        <input type="file" id="imagesPicker" multiple accept="image/*" style="width:100%;font-size:13px">
+                        <div id="createImagesHiddenInputs"></div>
                         <small style="color:var(--text-muted);font-size:11.5px;display:block;margin-top:6px">
-                            Select 1 or more images (PNG, JPG, WebP up to 5MB each). Click the red <strong style="color:#EF4444">✕</strong> corner button on any preview to remove before saving.
+                            একবারে অথবা একে একে একাধিক গ্যালারি ছবি সিলেক্ট করুন (PNG, JPG, WebP up to 20MB each)। সব ছবি সেভ হয়ে থাকবে যতক্ষণ না আপনি ডিলিট করছেন।
                         </small>
                         <div id="createImagesPreviewGrid" class="img-gallery-grid" style="margin-top:12px;display:none"></div>
                     </div>
@@ -329,18 +354,49 @@
         updateQtyPreview();
     }
 
+    function previewMainThumbnail(event) {
+        const file = event.target.files && event.target.files[0];
+        const wrap = document.getElementById('mainThumbPreviewWrap');
+        const img = document.getElementById('mainThumbPreviewImg');
+        if (file && wrap && img) {
+            img.src = URL.createObjectURL(file);
+            wrap.style.display = 'block';
+        }
+    }
+    function clearMainThumbnail() {
+        const inp = document.getElementById('thumbnail_image');
+        const wrap = document.getElementById('mainThumbPreviewWrap');
+        if (inp) inp.value = '';
+        if (wrap) wrap.style.display = 'none';
+    }
+
     let createSelectedFiles = [];
-    const createImgInput = document.getElementById('images');
+    let createFallbackInputs = [];
+    const createImgPicker = document.getElementById('imagesPicker');
+    const createHiddenContainer = document.getElementById('createImagesHiddenInputs');
     const createPreviewGrid = document.getElementById('createImagesPreviewGrid');
+    const createGalleryBadge = document.getElementById('createGalleryCountBadge');
 
     function syncCreateFilesInput() {
-        if (!createImgInput || typeof DataTransfer === 'undefined') return;
-        const dt = new DataTransfer();
-        createSelectedFiles.forEach(f => dt.items.add(f));
-        createImgInput.files = dt.files;
+        if (!createHiddenContainer) return;
+        if (typeof DataTransfer === 'undefined') return;
+        createHiddenContainer.innerHTML = '';
+        createSelectedFiles.forEach((f) => {
+            const dt = new DataTransfer();
+            dt.items.add(f);
+            const hiddenInp = document.createElement('input');
+            hiddenInp.type = 'file';
+            hiddenInp.name = 'images[]';
+            hiddenInp.style.display = 'none';
+            hiddenInp.files = dt.files;
+            createHiddenContainer.appendChild(hiddenInp);
+        });
     }
 
     function renderCreateImagesPreview() {
+        if (createGalleryBadge) {
+            createGalleryBadge.textContent = createSelectedFiles.length + ' Gallery Selected';
+        }
         if (!createPreviewGrid) return;
         createPreviewGrid.innerHTML = '';
         if (createSelectedFiles.length === 0) {
@@ -372,11 +428,7 @@
 
             const footer = document.createElement('div');
             footer.className = 'img-thumb-footer';
-            if (idx === 0) {
-                footer.innerHTML = '<span style="color:#166534;background:#DCFCE7;padding:2px 6px;border-radius:5px">★ Main Thumbnail</span>';
-            } else {
-                footer.innerHTML = '<span style="color:#64748B">Image #' + (idx + 1) + '</span>';
-            }
+            footer.innerHTML = '<span style="color:#1D4ED8;background:#EFF6FF;padding:2px 6px;border-radius:5px">Gallery #' + (idx + 1) + '</span>';
 
             card.appendChild(btn);
             card.appendChild(box);
@@ -385,12 +437,31 @@
         });
     }
 
-    createImgInput?.addEventListener('change', function (e) {
+    createImgPicker?.addEventListener('change', function (e) {
         const added = Array.from(e.target.files || []);
         if (added.length > 0) {
+            if (typeof DataTransfer === 'undefined' && createHiddenContainer) {
+                const clone = createImgPicker.cloneNode(true);
+                clone.id = '';
+                clone.name = 'images[]';
+                clone.style.display = 'none';
+                createImgPicker.parentNode.insertBefore(clone, createImgPicker);
+                createImgPicker.value = '';
+            }
             createSelectedFiles = createSelectedFiles.concat(added);
             syncCreateFilesInput();
             renderCreateImagesPreview();
+            if (typeof DataTransfer !== 'undefined') {
+                createImgPicker.value = '';
+            }
+        }
+    });
+
+    document.getElementById('createProductForm')?.addEventListener('submit', function () {
+        const btn = this.querySelector('button[type="submit"]');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = '⏳ Uploading & Saving Product...';
         }
     });
 

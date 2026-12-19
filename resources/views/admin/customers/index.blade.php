@@ -88,7 +88,7 @@
                                             {{ $c->status === 'active' ? 'Block' : 'Unblock' }}
                                         </button>
                                     </form>
-                                    <form action="{{ route('admin.customers.delete', $c->id) }}" method="POST" onsubmit="return confirm('Delete customer {{ addslashes($c->name) }}?')" style="margin:0">
+                                    <form action="{{ route('admin.customers.delete', $c->id) }}" method="POST" data-confirm-delete="Delete customer '{{ addslashes($c->name) }}'?" style="margin:0">
                                         @csrf
                                         <button type="submit" class="btn-secondary" style="padding:4px 8px;font-size:11px;color:#DC2626">Delete</button>
                                     </form>

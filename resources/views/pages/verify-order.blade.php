@@ -231,13 +231,18 @@
         </div>
 
         <!-- Helpdesk & Customer Assurance Bar -->
+        @php
+            $verPhone = !empty($settings['ecommerce_phone']) ? $settings['ecommerce_phone'] : '+91 7679416294 / 7039214465';
+            $verDigits = preg_replace('/\D+/', '', trim(explode('/', $verPhone)[0]));
+            $verWaDigits = strlen($verDigits) === 10 ? ('91' . $verDigits) : ($verDigits ?: '917679416294');
+        @endphp
         <div style="background:#F1F5F9;border:1px solid #CBD5E1;border-radius:12px;padding:18px 24px;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px">
             <div>
                 <div style="font-size:14px;font-weight:800;color:#0F172A">Need assistance with your package or return?</div>
-                <div style="font-size:12.5px;color:#64748B">Direct customer support helpline: <strong>+91 7679416294</strong> / <strong>7039214465</strong></div>
+                <div style="font-size:12.5px;color:#64748B">Direct customer support helpline: <strong>{{ $verPhone }}</strong></div>
             </div>
             <div style="display:flex;gap:10px">
-                <a href="https://wa.me/917679416294?text={{ urlencode('Hello TOUCHSTAINS, I am inquiring about Order #' . $order->id) }}" target="_blank" style="background:#25D366;color:#fff;padding:8px 16px;border-radius:6px;font-size:13px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:6px">
+                <a href="https://wa.me/{{ $verWaDigits }}?text={{ urlencode('Hello TOUCHSTAINS, I am inquiring about Order #' . $order->id) }}" target="_blank" style="background:#25D366;color:#fff;padding:8px 16px;border-radius:6px;font-size:13px;font-weight:700;text-decoration:none;display:inline-flex;align-items:center;gap:6px">
                     WhatsApp Support
                 </a>
                 <a href="{{ url('/shop') }}" style="background:#0F172A;color:#fff;padding:8px 16px;border-radius:6px;font-size:13px;font-weight:700;text-decoration:none">

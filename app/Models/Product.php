@@ -31,11 +31,16 @@ class Product extends Model
         'coupon_id' => 'integer',
     ];
 
+    protected static bool $couponColumnsChecked = false;
+
     /**
      * Ensure coupon columns exist on products table (zero-downtime).
      */
     public static function ensureCouponColumns(): void
     {
+        if (static::$couponColumnsChecked) {
+            return;
+        }
         try {
             if (!\Illuminate\Support\Facades\Schema::hasTable('products')) return;
             $needsId = !\Illuminate\Support\Facades\Schema::hasColumn('products', 'coupon_id');
@@ -50,6 +55,7 @@ class Product extends Model
                     }
                 });
             }
+            static::$couponColumnsChecked = true;
         } catch (\Throwable $e) {
             \Illuminate\Support\Facades\Log::warning('Product::ensureCouponColumns failed: ' . $e->getMessage());
         }
@@ -146,12 +152,9 @@ class Product extends Model
 
     public function getFirstImageAttribute(): string
     {
-        $imgs = $this->image;
-        if (is_array($imgs) && count($imgs) > 0) {
+        $imgs = $this->images_list;
+        if (count($imgs) > 0) {
             return $imgs[0];
-        }
-        if (is_string($imgs) && !empty($imgs)) {
-            return $imgs;
         }
         return 'place_holder.png';
     }

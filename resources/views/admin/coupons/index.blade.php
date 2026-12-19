@@ -142,7 +142,7 @@
                                     </form>
                                 </td>
                                 <td style="text-align:right">
-                                    <form action="{{ route('admin.coupons.delete', $coup->id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete coupon {{ $coup->code }}?')" style="margin:0;display:inline">
+                                    <form action="{{ route('admin.coupons.delete', $coup->id) }}" method="POST" data-confirm-delete="Are you sure you want to delete coupon '{{ $coup->code }}'?" style="margin:0;display:inline">
                                         @csrf
                                         <button type="submit" class="btn-secondary" style="padding:5px 10px;font-size:11.5px;color:#DC2626;border-color:#FCA5A5">
                                             🗑️ Delete

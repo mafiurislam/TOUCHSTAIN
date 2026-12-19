@@ -2046,10 +2046,13 @@ class FrontController extends Controller
                 'sender' => 'customer',
                 'message' => $msgText,
             ]);
+            $storeAddr = Setting::getValue('ecommerce_address', 'Shop No. 3 & 4, Tower B, Braumonte, Road No. 28-A, Sion Koliwada, Sion, Mumbai, Maharashtra - 400022');
+            $storePhone = Setting::getValue('ecommerce_phone', '+91 7679416294 / 7039214465');
+            $storeEmail = Setting::getValue('ecommerce_email', 'touchstains@gmail.com');
             $reply = Message::create([
                 'user_id' => $user->id,
                 'sender' => 'admin',
-                'message' => 'Thank you for messaging TOUCHSTAINS Support (Shop No. 3 & 4, Tower B, Braumonte, Road No. 28-A, Sion Koliwada, Sion, Mumbai, Maharashtra - 400022)! Our team is reviewing your query and will assist you immediately. For urgent assistance, call +91 7679416294 / 7039214465 or email touchstains@gmail.com.',
+                'message' => "Thank you for messaging TOUCHSTAINS Support ({$storeAddr})! Our team is reviewing your query and will assist you immediately. For urgent assistance, call {$storePhone} or email {$storeEmail}.",
             ]);
             if ($request->wantsJson()) {
                 return response()->json(['status' => true, 'customer_message' => $msg, 'admin_reply' => $reply]);

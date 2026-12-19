@@ -319,11 +319,15 @@
         <div class="inv-header">
             <div style="display:flex;align-items:center;gap:12px">
                 <img src="{{ asset('storage/restaurant/touchstains-logo.png') }}?v=2.3" alt="TOUCHSTAINS" style="height:44px;width:auto;object-fit:contain" onerror="this.style.display='none'">
+                @php
+                    $invAddr = \App\Models\Setting::getValue('ecommerce_address', 'Mumbai, Maharashtra - 400074');
+                    $invPhone = \App\Models\Setting::getValue('ecommerce_phone', '+91 7679416294 / 7039214465');
+                @endphp
                 <div>
                     <div class="inv-brand">TOUCHSTAINS™</div>
                     <div style="font-size:10px;color:#64748B;margin-top:2px;line-height:1.3">
-                        Fabric Stain & Rust Remover Solutions | Mumbai, Maharashtra - 400074<br>
-                        Helpline: +91 7679416294 / 7039214465 | Website: touchstains.com
+                        Fabric Stain &amp; Rust Remover Solutions | {{ $invAddr }}<br>
+                        Helpline: {{ $invPhone }} | Website: touchstains.com
                     </div>
                 </div>
             </div>
@@ -487,7 +491,7 @@
         <!-- Footer -->
         <div class="inv-footer">
             Thank you for shopping with TOUCHSTAINS! Scan the QR code to verify product authenticity, SKU, and live courier tracking.<br>
-            Customer Care Helpline: +91 7679416294. This is an authenticated computer generated invoice.
+            Customer Care Helpline: {{ $invPhone }}. This is an authenticated computer generated invoice.
         </div>
 
     </div>

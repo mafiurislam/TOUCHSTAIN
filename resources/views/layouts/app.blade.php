@@ -222,10 +222,16 @@
                         <img src="{{ asset('storage/restaurant/touchstains-logo.png') }}?v=2.3" alt="TOUCHSTAINS" class="gf-footer-logo" onerror="this.src='{{ asset('assets/image/touchstains-logo.png') }}'">
                     </a>
                     <p>TOUCHSTAINS — Professional Fabric Stain &amp; Rust Remover for all types of clothes. Certified ISO 9001:2015. Instant results within seconds. Fast express delivery across India.</p>
+                    @php
+                        $footerAddress = !empty($settings['ecommerce_address']) ? $settings['ecommerce_address'] : 'Shop No. 3 & 4, Tower B, Braumonte, Road No. 28-A, Sion Koliwada, Sion, Mumbai, Maharashtra - 400022';
+                        $footerPhone = !empty($settings['ecommerce_phone']) ? $settings['ecommerce_phone'] : '+91 7679416294 / 7039214465';
+                        $footerEmail = !empty($settings['ecommerce_email']) ? $settings['ecommerce_email'] : 'touchstains@gmail.com';
+                        $footerPrimaryTel = preg_replace('/[^0-9+]/', '', trim(explode('/', $footerPhone)[0]));
+                    @endphp
                     <div class="gf-footer-contact">
-                        <div>📍 {{ $settings['ecommerce_address'] ?? 'Shop No. 3 & 4, Tower B, Braumonte, Road No. 28-A, Sion Koliwada, Sion, Mumbai, Maharashtra - 400022' }}</div>
-                        <div>📞 <a href="tel:+917679416294">+91 7679416294</a> / <a href="tel:+917039214465">7039214465</a></div>
-                        <div>✉️ <a href="mailto:touchstains@gmail.com">touchstains@gmail.com</a></div>
+                        <div>📍 {{ $footerAddress }}</div>
+                        <div>📞 <a href="tel:{{ $footerPrimaryTel ?: '+917679416294' }}">{{ $footerPhone }}</a></div>
+                        <div>✉️ <a href="mailto:{{ $footerEmail }}">{{ $footerEmail }}</a></div>
                     </div>
                 </div>
 

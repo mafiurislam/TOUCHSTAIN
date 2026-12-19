@@ -23,7 +23,7 @@
                             <span style="padding:3px 10px;border-radius:99px;font-size:11px;font-weight:700;background:var(--primary-light);color:var(--primary)">
                                 📍 {{ $addr->address_type }} {{ $addr->is_default ? '• Default' : '' }}
                             </span>
-                            <form action="{{ url('/address/' . $addr->id . '/delete') }}" method="POST">
+                            <form action="{{ url('/address/' . $addr->id . '/delete') }}" method="POST" onsubmit="return confirm('Are you sure you want to delete this saved address? (আপনি কি নিশ্চিতভাবে এই ঠিকানাটি ডিলিট করতে চান?)')">
                                 @csrf
                                 <button type="submit" style="font-size:12px;color:var(--danger);font-weight:600">Delete</button>
                             </form>

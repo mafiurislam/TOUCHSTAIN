@@ -149,7 +149,7 @@
                                     <button type="button" onclick="openEditCategoryModal({{ $cat->id }}, '{{ addslashes($cat->name) }}', {{ $cat->parent_id }}, {{ $cat->priority ?? 0 }}, '{{ $cat->image_url }}')" class="btn-secondary" style="padding:5px 10px;font-size:11.5px;margin-right:6px">
                                         ✏️ Edit
                                     </button>
-                                    <form action="{{ route('admin.categories.delete', $cat->id) }}" method="POST" onsubmit="return confirm('Delete category {{ addslashes($cat->name) }} and all its subcategories?')" style="margin:0;display:inline">
+                                    <form action="{{ route('admin.categories.delete', $cat->id) }}" method="POST" data-confirm-delete="Delete category '{{ addslashes($cat->name) }}' and all its subcategories?" style="margin:0;display:inline">
                                         @csrf
                                         <button type="submit" class="btn-secondary" style="padding:5px 10px;font-size:11.5px;color:#DC2626;border-color:#FCA5A5">
                                             🗑️ Delete

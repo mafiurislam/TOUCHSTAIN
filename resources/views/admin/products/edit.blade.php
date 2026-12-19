@@ -100,8 +100,9 @@
             <a href="{{ route('admin.products') }}" class="btn-secondary">← Back to Products</a>
         </div>
 
-        <form action="{{ route('admin.products.update', $product->id) }}" method="POST" enctype="multipart/form-data">
+        <form action="{{ route('admin.products.update', $product->id) }}" method="POST" enctype="multipart/form-data" id="editProductForm">
             @csrf
+            <input type="hidden" name="keep_images_submitted" value="1">
 
             <!-- Basic Details -->
             <h3 style="font-size:15px;font-weight:800;color:var(--primary);margin-bottom:14px">1. Basic Information</h3>
@@ -282,12 +283,33 @@
                         </div>
                     </div>
 
-                    <!-- Add More Images with Instant Multi-Preview & Corner Remove -->
-                    <label for="images" style="font-weight:700;font-size:13px">➕ Add More Images</label>
+                    <!-- Set / Update Main Thumbnail Image -->
+                    <div style="margin-bottom:16px;background:#F8FAFC;border:1.5px solid var(--border);border-radius:12px;padding:14px 16px">
+                        <label for="thumbnail_image" style="font-weight:800;font-size:13.5px;color:#0F172A;display:block;margin-bottom:6px">
+                            ★ Upload New Main Thumbnail Image (ঐচ্ছিক — নতুন মেইন থাম্বনেইল দিলে সেটি প্রথম ছবি হিসেবে যুক্ত হবে, পুরনো ছবি ডিলিট হবে না)
+                        </label>
+                        <div style="border:1.5px dashed #CBD5E1;border-radius:10px;padding:12px 14px;background:#fff">
+                            <input type="file" name="thumbnail_image" id="thumbnail_image" accept="image/*" style="width:100%;font-size:13px" onchange="previewMainThumbnail(event)">
+                            <div id="mainThumbPreviewWrap" style="display:none;margin-top:12px;max-width:140px">
+                                <div class="img-thumb-card" style="border-color:#10B981">
+                                    <button type="button" class="img-corner-cross-btn" onclick="clearMainThumbnail()" title="Remove selected thumbnail">✕</button>
+                                    <div class="img-thumb-box"><img id="mainThumbPreviewImg" src="" alt="Main Thumbnail"></div>
+                                    <div class="img-thumb-footer"><span style="color:#166534;background:#DCFCE7;padding:2px 6px;border-radius:5px">★ New Thumbnail</span></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Add More Gallery Images with Instant Multi-Preview & Corner Remove -->
+                    <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;margin-bottom:6px">
+                        <label for="imagesPicker" style="font-weight:800;font-size:13.5px;color:#0F172A;margin:0">➕ Add More Gallery Images (নিচের গ্যালারি ফটো যুক্ত করুন)</label>
+                        <span id="editNewGalleryCountBadge" class="status-badge status-info">0 New Selected</span>
+                    </div>
                     <div style="border:1.5px dashed #CBD5E1;border-radius:10px;padding:12px 14px;background:#fff">
-                        <input type="file" name="images[]" id="images" multiple accept="image/*" style="width:100%;font-size:13px">
+                        <input type="file" id="imagesPicker" multiple accept="image/*" style="width:100%;font-size:13px">
+                        <div id="editImagesHiddenInputs"></div>
                         <small style="color:var(--text-muted);font-size:11.5px;display:block;margin-top:6px">
-                            Select 1 or more images (PNG, JPG, WebP up to 5MB each). Newly selected photos will preview below before you save.
+                            Select 1 or more images (PNG, JPG, WebP up to 20MB each). Newly selected photos preview below and stay saved until you delete them.
                         </small>
                         <div id="newImagesPreviewGrid" class="img-gallery-grid" style="margin-top:12px;display:none"></div>
                     </div>
@@ -460,63 +482,97 @@
         }
     }
 
+    function previewMainThumbnail(event) {
+        const file = event.target.files && event.target.files[0];
+        const wrap = document.getElementById('mainThumbPreviewWrap');
+        const img = document.getElementById('mainThumbPreviewImg');
+        if (file && wrap && img) {
+            img.src = URL.createObjectURL(file);
+            wrap.style.display = 'block';
+        }
+    }
+    function clearMainThumbnail() {
+        const inp = document.getElementById('thumbnail_image');
+        const wrap = document.getElementById('mainThumbPreviewWrap');
+        if (inp) inp.value = '';
+        if (wrap) wrap.style.display = 'none';
+    }
+
     function deleteProductThumbnail(productId, imageName, cardId) {
-        if (!confirm('Remove this image from the product gallery?')) {
-            return;
-        }
+        const doDelete = function () {
+            const card = document.getElementById(cardId);
+            if (card) {
+                card.style.opacity = '0.45';
+                card.style.pointerEvents = 'none';
+            }
 
-        const card = document.getElementById(cardId);
-        if (card) {
-            card.style.opacity = '0.45';
-            card.style.pointerEvents = 'none';
-        }
+            const token = document.querySelector('input[name="_token"]')?.value || '';
 
-        const token = document.querySelector('input[name="_token"]')?.value || '';
-
-        fetch('{{ url("/admin/products") }}/' + productId + '/delete-image', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': token,
-                'Accept': 'application/json'
-            },
-            body: JSON.stringify({ image_name: imageName })
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                if (card) card.remove();
-                refreshGalleryBadges();
-            } else {
-                alert(data.message || 'Could not remove image.');
+            fetch('{{ url("/admin/products") }}/' + productId + '/delete-image', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': token,
+                    'Accept': 'application/json'
+                },
+                body: JSON.stringify({ image_name: imageName })
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    if (card) card.remove();
+                    refreshGalleryBadges();
+                } else {
+                    alert(data.message || 'Could not remove image.');
+                    if (card) {
+                        card.style.opacity = '1';
+                        card.style.pointerEvents = 'auto';
+                    }
+                }
+            })
+            .catch(() => {
+                alert('Network error while deleting image. Please try again.');
                 if (card) {
                     card.style.opacity = '1';
                     card.style.pointerEvents = 'auto';
                 }
-            }
-        })
-        .catch(() => {
-            alert('Network error while deleting image. Please try again.');
-            if (card) {
-                card.style.opacity = '1';
-                card.style.pointerEvents = 'auto';
-            }
+            });
+        };
+
+        if (typeof window.openGlobalConfirmDelete === 'function') {
+            window.openGlobalConfirmDelete('Remove this image from the product gallery? (আপনি কি নিশ্চিতভাবে এই ছবিটি ডিলিট করতে চান?)', doDelete);
+        } else if (confirm('Remove this image from the product gallery?')) {
+            doDelete();
+        }
+    }
+
+    // Live multi-image preview with dedicated per-file hidden inputs (never drops files!)
+    let selectedNewFiles = [];
+    const imagesPickerEl = document.getElementById('imagesPicker');
+    const editHiddenContainer = document.getElementById('editImagesHiddenInputs');
+    const newPreviewGrid = document.getElementById('newImagesPreviewGrid');
+    const editNewGalleryBadge = document.getElementById('editNewGalleryCountBadge');
+
+    function syncFileInputFromSelected() {
+        if (!editHiddenContainer) return;
+        if (typeof DataTransfer === 'undefined') return;
+        editHiddenContainer.innerHTML = '';
+        selectedNewFiles.forEach((f) => {
+            const dt = new DataTransfer();
+            dt.items.add(f);
+            const hiddenInp = document.createElement('input');
+            hiddenInp.type = 'file';
+            hiddenInp.name = 'images[]';
+            hiddenInp.style.display = 'none';
+            hiddenInp.files = dt.files;
+            editHiddenContainer.appendChild(hiddenInp);
         });
     }
 
-    // Live multi-image preview with corner cross removal before uploading
-    let selectedNewFiles = [];
-    const imagesInputEl = document.getElementById('images');
-    const newPreviewGrid = document.getElementById('newImagesPreviewGrid');
-
-    function syncFileInputFromSelected() {
-        if (!imagesInputEl || typeof DataTransfer === 'undefined') return;
-        const dt = new DataTransfer();
-        selectedNewFiles.forEach(f => dt.items.add(f));
-        imagesInputEl.files = dt.files;
-    }
-
     function renderNewImagesPreview() {
+        if (editNewGalleryBadge) {
+            editNewGalleryBadge.textContent = selectedNewFiles.length + ' New Selected';
+        }
         if (!newPreviewGrid) return;
         newPreviewGrid.innerHTML = '';
         if (selectedNewFiles.length === 0) {
@@ -558,63 +614,86 @@
         });
     }
 
-    imagesInputEl?.addEventListener('change', function (e) {
+    imagesPickerEl?.addEventListener('change', function (e) {
         const added = Array.from(e.target.files || []);
         if (added.length > 0) {
+            if (typeof DataTransfer === 'undefined' && editHiddenContainer) {
+                const clone = imagesPickerEl.cloneNode(true);
+                clone.id = '';
+                clone.name = 'images[]';
+                clone.style.display = 'none';
+                imagesPickerEl.parentNode.insertBefore(clone, imagesPickerEl);
+                imagesPickerEl.value = '';
+            }
             selectedNewFiles = selectedNewFiles.concat(added);
             syncFileInputFromSelected();
             renderNewImagesPreview();
+            if (typeof DataTransfer !== 'undefined') {
+                imagesPickerEl.value = '';
+            }
         }
     });
 
     // Video Management & Instant Live Preview
     function deleteProductVideo(productId) {
-        if (!confirm('Remove this video from the product?')) {
-            return;
-        }
-
-        const card = document.getElementById('existingVideoCard');
-        if (card) {
-            card.style.opacity = '0.45';
-            card.style.pointerEvents = 'none';
-        }
-
-        const token = document.querySelector('input[name="_token"]')?.value || '';
-
-        fetch('{{ url("/admin/products") }}/' + productId + '/delete-video', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRF-TOKEN': token,
-                'Accept': 'application/json'
+        const doDeleteVideo = function () {
+            const card = document.getElementById('existingVideoCard');
+            if (card) {
+                card.style.opacity = '0.45';
+                card.style.pointerEvents = 'none';
             }
-        })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                if (card) card.remove();
-                const badge = document.getElementById('currentVideoBadge');
-                if (badge) {
-                    badge.textContent = 'No Video Added';
-                    badge.style.background = '#F1F5F9';
-                    badge.style.color = '#64748B';
+
+            const token = document.querySelector('input[name="_token"]')?.value || '';
+
+            fetch('{{ url("/admin/products") }}/' + productId + '/delete-video', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-CSRF-TOKEN': token,
+                    'Accept': 'application/json'
                 }
-            } else {
-                alert(data.message || 'Could not remove video.');
+            })
+            .then(res => res.json())
+            .then(data => {
+                if (data.success) {
+                    if (card) card.remove();
+                    const badge = document.getElementById('currentVideoBadge');
+                    if (badge) {
+                        badge.textContent = 'No Video Added';
+                        badge.style.background = '#F1F5F9';
+                        badge.style.color = '#64748B';
+                    }
+                } else {
+                    alert(data.message || 'Could not remove video.');
+                    if (card) {
+                        card.style.opacity = '1';
+                        card.style.pointerEvents = 'auto';
+                    }
+                }
+            })
+            .catch(() => {
+                alert('Network error while deleting video. Please try again.');
                 if (card) {
                     card.style.opacity = '1';
                     card.style.pointerEvents = 'auto';
                 }
-            }
-        })
-        .catch(() => {
-            alert('Network error while deleting video. Please try again.');
-            if (card) {
-                card.style.opacity = '1';
-                card.style.pointerEvents = 'auto';
-            }
-        });
+            });
+        };
+
+        if (typeof window.openGlobalConfirmDelete === 'function') {
+            window.openGlobalConfirmDelete('Remove this video from the product? (আপনি কি নিশ্চিতভাবে এই ভিডিওটি ডিলিট করতে চান?)', doDeleteVideo);
+        } else if (confirm('Remove this video from the product?')) {
+            doDeleteVideo();
+        }
     }
+
+    document.getElementById('editProductForm')?.addEventListener('submit', function () {
+        const btn = this.querySelector('button[type="submit"]');
+        if (btn) {
+            btn.disabled = true;
+            btn.textContent = '⏳ Saving Product Changes...';
+        }
+    });
 
     function previewSelectedVideo(event) {
         const file = event.target.files && event.target.files[0];

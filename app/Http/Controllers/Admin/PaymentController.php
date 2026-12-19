@@ -105,6 +105,15 @@ class PaymentController extends Controller
             }
             $filename = 'upi_qr_' . time() . '.' . $file->getClientOriginalExtension();
             $file->move($destDir, $filename);
+            $primaryFull = $destDir . DIRECTORY_SEPARATOR . $filename;
+            foreach ([storage_path('app/public/payment'), base_path('storage/payment')] as $mirrorDir) {
+                if (realpath($mirrorDir) !== realpath($destDir)) {
+                    if (!is_dir($mirrorDir)) {
+                        @mkdir($mirrorDir, 0755, true);
+                    }
+                    @copy($primaryFull, $mirrorDir . DIRECTORY_SEPARATOR . $filename);
+                }
+            }
             Setting::setValue('payment_upi_qr_image', 'payment/' . $filename);
         }
 

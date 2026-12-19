@@ -70,6 +70,10 @@ class ProductController extends Controller
      */
     public function store(Request $request)
     {
+        if ($errRedirect = $this->checkPhpUploadOverflow($request)) {
+            return $errRedirect;
+        }
+
         $validated = $request->validate([
             'name' => 'required|string|max:255',
             'category_id' => 'required|integer',
@@ -83,35 +87,57 @@ class ProductController extends Controller
             'description' => 'nullable|string',
             'sku' => 'nullable|string|unique:products,sku',
             'barcode' => 'nullable|string',
-            'images.*' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
-            'video' => 'nullable|file|mimes:mp4,webm,ogg,mov,m4v,avi,mkv|max:102400',
-            'video_thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'thumbnail_image' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif,bmp,avif|max:20480',
+            'images' => 'nullable|array',
+            'images.*' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif,bmp,avif|max:20480',
+            'video' => 'nullable|file|mimetypes:video/mp4,video/webm,video/ogg,video/quicktime,video/x-m4v,video/x-msvideo,video/x-matroska,application/octet-stream|max:102400',
+            'video_thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif,bmp,avif|max:20480',
         ]);
 
-        $imagesList = [];
-        if ($request->hasFile('images')) {
-            $imagesList = array_values(array_filter($imagesList, fn($img) => $img && $img !== 'place_holder.png'));
-            foreach ($request->file('images') as $file) {
-                $filename = date('Y-m-d') . '-' . uniqid() . '.' . $file->getClientOriginalExtension();
-                $this->saveUploadedProductImage($file, $filename);
-                $imagesList[] = $filename;
+        if ($request->hasFile('video')) {
+            $vExt = strtolower((string) $request->file('video')->getClientOriginalExtension());
+            if ($vExt && !in_array($vExt, ['mp4', 'webm', 'ogg', 'mov', 'm4v', 'avi', 'mkv'], true)) {
+                return back()->withInput()->withErrors(['video' => 'Video must be a valid MP4, WebM, MOV, M4V, OGG, AVI, or MKV file.']);
             }
         }
+
+        $imagesList = [];
+        if ($request->hasFile('thumbnail_image') && $request->file('thumbnail_image')->isValid()) {
+            $thumbFile = $request->file('thumbnail_image');
+            $thumbExt = strtolower($thumbFile->getClientOriginalExtension() ?: 'jpg');
+            $thumbName = $this->generateUniqueMediaFilename('thumb', $thumbExt);
+            $this->saveUploadedProductImage($thumbFile, $thumbName);
+            $imagesList[] = $thumbName;
+        }
+
+        if ($request->hasFile('images')) {
+            foreach ((array) $request->file('images') as $file) {
+                if ($file && $file->isValid()) {
+                    $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+                    $filename = $this->generateUniqueMediaFilename('img', $ext);
+                    $this->saveUploadedProductImage($file, $filename);
+                    $imagesList[] = $filename;
+                }
+            }
+        }
+        $imagesList = array_values(array_unique(array_filter($imagesList, fn($img) => $img && $img !== 'place_holder.png')));
         if (empty($imagesList)) {
             $imagesList = ['place_holder.png'];
         }
 
         $videoFilename = null;
-        if ($request->hasFile('video')) {
+        if ($request->hasFile('video') && $request->file('video')->isValid()) {
             $vfile = $request->file('video');
-            $videoFilename = date('Y-m-d') . '-video-' . uniqid() . '.' . $vfile->getClientOriginalExtension();
+            $vExt = strtolower($vfile->getClientOriginalExtension() ?: 'mp4');
+            $videoFilename = $this->generateUniqueMediaFilename('video', $vExt);
             $this->saveUploadedProductVideo($vfile, $videoFilename);
         }
 
         $videoThumbFilename = null;
-        if ($request->hasFile('video_thumbnail')) {
+        if ($request->hasFile('video_thumbnail') && $request->file('video_thumbnail')->isValid()) {
             $vtfile = $request->file('video_thumbnail');
-            $videoThumbFilename = date('Y-m-d') . '-vthumb-' . uniqid() . '.' . $vtfile->getClientOriginalExtension();
+            $vtExt = strtolower($vtfile->getClientOriginalExtension() ?: 'jpg');
+            $videoThumbFilename = $this->generateUniqueMediaFilename('vthumb', $vtExt);
             $this->saveUploadedProductImage($vtfile, $videoThumbFilename);
         }
 
@@ -188,6 +214,10 @@ class ProductController extends Controller
      */
     public function update(Request $request, $id)
     {
+        if ($errRedirect = $this->checkPhpUploadOverflow($request)) {
+            return $errRedirect;
+        }
+
         $product = Product::findOrFail($id);
 
         $validated = $request->validate([
@@ -203,59 +233,91 @@ class ProductController extends Controller
             'description' => 'nullable|string',
             'sku' => 'nullable|string|unique:products,sku,' . $product->id,
             'barcode' => 'nullable|string',
-            'images.*' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
-            'video' => 'nullable|file|mimes:mp4,webm,ogg,mov,m4v,avi,mkv|max:102400',
-            'video_thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,webp|max:5120',
+            'thumbnail_image' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif,bmp,avif|max:20480',
+            'images' => 'nullable|array',
+            'images.*' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif,bmp,avif|max:20480',
+            'video' => 'nullable|file|mimetypes:video/mp4,video/webm,video/ogg,video/quicktime,video/x-m4v,video/x-msvideo,video/x-matroska,application/octet-stream|max:102400',
+            'video_thumbnail' => 'nullable|image|mimes:jpeg,png,jpg,webp,gif,bmp,avif|max:20480',
         ]);
 
-        $imagesList = is_array($product->image) ? $product->image : [];
+        if ($request->hasFile('video')) {
+            $vExt = strtolower((string) $request->file('video')->getClientOriginalExtension());
+            if ($vExt && !in_array($vExt, ['mp4', 'webm', 'ogg', 'mov', 'm4v', 'avi', 'mkv'], true)) {
+                return back()->withInput()->withErrors(['video' => 'Video must be a valid MP4, WebM, MOV, M4V, OGG, AVI, or MKV file.']);
+            }
+        }
 
-        // If keep_images array is provided, retain only the images that were not removed
-        if ($request->has('keep_images')) {
-            $keep = (array) $request->input('keep_images', []);
-            $imagesList = array_values(array_filter($imagesList, fn($img) => in_array($img, $keep, true)));
+        // Preserve existing images safely (never accidentally drop existing gallery items)
+        $imagesList = $product->images_list;
+
+        if ($request->boolean('keep_images_submitted') && $request->has('keep_images')) {
+            $keep = array_map('strval', (array) $request->input('keep_images', []));
+            $imagesList = array_values(array_filter($imagesList, fn($img) => in_array((string) $img, $keep, true)));
+        }
+
+        if ($request->hasFile('thumbnail_image') && $request->file('thumbnail_image')->isValid()) {
+            $thumbFile = $request->file('thumbnail_image');
+            $thumbExt = strtolower($thumbFile->getClientOriginalExtension() ?: 'jpg');
+            $thumbName = $this->generateUniqueMediaFilename('thumb', $thumbExt);
+            $this->saveUploadedProductImage($thumbFile, $thumbName);
+            // Put new Main Thumbnail at index 0 while keeping all existing gallery photos
+            array_unshift($imagesList, $thumbName);
         }
 
         if ($request->hasFile('images')) {
             $imagesList = array_values(array_filter($imagesList, fn($img) => $img && $img !== 'place_holder.png'));
-            foreach ($request->file('images') as $file) {
-                $filename = date('Y-m-d') . '-' . uniqid() . '.' . $file->getClientOriginalExtension();
-                $this->saveUploadedProductImage($file, $filename);
-                $imagesList[] = $filename;
+            foreach ((array) $request->file('images') as $file) {
+                if ($file && $file->isValid()) {
+                    $ext = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+                    $filename = $this->generateUniqueMediaFilename('img', $ext);
+                    $this->saveUploadedProductImage($file, $filename);
+                    $imagesList[] = $filename;
+                }
             }
         }
 
-        // Handle video removal & upload
+        $imagesList = array_values(array_unique(array_filter($imagesList, fn($img) => $img && $img !== 'place_holder.png')));
+        if (empty($imagesList)) {
+            $imagesList = ['place_holder.png'];
+        }
+
+        // Handle video upload / explicit removal — save new file BEFORE deleting old one
         $videoFilename = $product->video;
         $videoThumbFilename = $product->video_thumbnail;
 
         if ($request->boolean('remove_video')) {
-            if ($product->video) {
-                $this->deleteProductVideoFile($product->video);
-            }
+            $oldVid = $product->video;
+            $oldVThumb = $product->video_thumbnail;
             $videoFilename = null;
-            if ($product->video_thumbnail) {
-                $this->deleteProductImageFileIfUnused($product->video_thumbnail, $product->id);
-            }
             $videoThumbFilename = null;
+            if ($oldVid) {
+                $this->deleteProductVideoFile($oldVid, $product->id);
+            }
+            if ($oldVThumb) {
+                $this->deleteProductImageFileIfUnused($oldVThumb, $product->id);
+            }
         }
 
-        if ($request->hasFile('video')) {
-            if ($product->video) {
-                $this->deleteProductVideoFile($product->video);
-            }
+        if ($request->hasFile('video') && $request->file('video')->isValid()) {
+            $oldVid = $product->video;
             $vfile = $request->file('video');
-            $videoFilename = date('Y-m-d') . '-video-' . uniqid() . '.' . $vfile->getClientOriginalExtension();
+            $vExt = strtolower($vfile->getClientOriginalExtension() ?: 'mp4');
+            $videoFilename = $this->generateUniqueMediaFilename('video', $vExt);
             $this->saveUploadedProductVideo($vfile, $videoFilename);
+            if ($oldVid && $oldVid !== $videoFilename) {
+                $this->deleteProductVideoFile($oldVid, $product->id);
+            }
         }
 
-        if ($request->hasFile('video_thumbnail')) {
-            if ($product->video_thumbnail) {
-                $this->deleteProductImageFileIfUnused($product->video_thumbnail, $product->id);
-            }
+        if ($request->hasFile('video_thumbnail') && $request->file('video_thumbnail')->isValid()) {
+            $oldVThumb = $product->video_thumbnail;
             $vtfile = $request->file('video_thumbnail');
-            $videoThumbFilename = date('Y-m-d') . '-vthumb-' . uniqid() . '.' . $vtfile->getClientOriginalExtension();
+            $vtExt = strtolower($vtfile->getClientOriginalExtension() ?: 'jpg');
+            $videoThumbFilename = $this->generateUniqueMediaFilename('vthumb', $vtExt);
             $this->saveUploadedProductImage($vtfile, $videoThumbFilename);
+            if ($oldVThumb && $oldVThumb !== $videoThumbFilename) {
+                $this->deleteProductImageFileIfUnused($oldVThumb, $product->id);
+            }
         }
 
         $oldStock = (int)$product->total_stock;
@@ -370,7 +432,7 @@ class ProductController extends Controller
         $product = Product::findOrFail($id);
 
         if ($product->video) {
-            $this->deleteProductVideoFile($product->video);
+            $this->deleteProductVideoFile($product->video, $product->id);
         }
         if ($product->video_thumbnail) {
             $this->deleteProductImageFileIfUnused($product->video_thumbnail, $product->id);
@@ -394,6 +456,72 @@ class ProductController extends Controller
         }
 
         return back()->with('success', "Product video removed successfully.");
+    }
+
+    /**
+     * Generate a guaranteed collision-free media filename for concurrent multi-file uploads.
+     */
+    protected function generateUniqueMediaFilename(string $prefix, string $ext): string
+    {
+        $cleanExt = preg_replace('/[^a-z0-9]/i', '', $ext) ?: 'bin';
+        return date('Y-m-d') . '-' . $prefix . '-' . str_replace('.', '', uniqid('', true)) . '-' . Str::lower(Str::random(5)) . '.' . strtolower($cleanExt);
+    }
+
+    /**
+     * Detect if PHP rejected part or all of an upload (post_max_size / upload_max_filesize) before Laravel validation.
+     */
+    protected function checkPhpUploadOverflow(Request $request)
+    {
+        $contentLength = (int) ($request->server('CONTENT_LENGTH') ?? 0);
+        $postMax = $this->parseIniSizeBytes((string) ini_get('post_max_size'));
+        if ($contentLength > 0 && $postMax > 0 && $contentLength > $postMax && empty($_POST) && empty($_FILES)) {
+            $postLimit = ini_get('post_max_size') ?: '8M';
+            return back()
+                ->withInput()
+                ->withErrors(['video' => "Total upload size exceeds server limit ({$postLimit}). Please upload smaller files or upload images and video separately."]);
+        }
+
+        foreach (['thumbnail_image', 'video', 'video_thumbnail'] as $field) {
+            if (isset($_FILES[$field]) && !empty($_FILES[$field]['name'])) {
+                $err = $_FILES[$field]['error'] ?? UPLOAD_ERR_OK;
+                if ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE) {
+                    $maxLimit = ini_get('upload_max_filesize') ?: '2M';
+                    return back()
+                        ->withInput()
+                        ->withErrors([$field => "Uploaded {$field} exceeds server file upload limit ({$maxLimit})."]);
+                }
+            }
+        }
+
+        if (isset($_FILES['images']['error']) && is_array($_FILES['images']['error'])) {
+            foreach ($_FILES['images']['error'] as $idx => $err) {
+                if (!empty($_FILES['images']['name'][$idx]) && ($err === UPLOAD_ERR_INI_SIZE || $err === UPLOAD_ERR_FORM_SIZE)) {
+                    $name = $_FILES['images']['name'][$idx];
+                    $maxLimit = ini_get('upload_max_filesize') ?: '2M';
+                    return back()
+                        ->withInput()
+                        ->withErrors(['images' => "Gallery image '{$name}' exceeds server file upload limit ({$maxLimit})."]);
+                }
+            }
+        }
+
+        return null;
+    }
+
+    protected function parseIniSizeBytes(string $size): int
+    {
+        $size = trim($size);
+        if ($size === '' || $size === '0') {
+            return 0;
+        }
+        $unit = strtolower(substr($size, -1));
+        $num = (float) $size;
+        return match ($unit) {
+            'g' => (int) ($num * 1024 * 1024 * 1024),
+            'm' => (int) ($num * 1024 * 1024),
+            'k' => (int) ($num * 1024),
+            default => (int) $num,
+        };
     }
 
     /**
@@ -473,13 +601,22 @@ class ProductController extends Controller
     }
 
     /**
-     * Delete physical video file.
+     * Delete physical video file if not used by any other product.
      */
-    protected function deleteProductVideoFile(?string $filename): void
+    protected function deleteProductVideoFile(?string $filename, ?int $ignoreProductId = null): void
     {
         if (!$filename || str_starts_with($filename, 'http')) {
             return;
         }
+
+        $stillUsed = Product::where('id', '!=', $ignoreProductId ?? 0)
+            ->where('video', $filename)
+            ->exists();
+
+        if ($stillUsed) {
+            return;
+        }
+
         foreach ([
             public_path('storage/product/videos/' . $filename),
             storage_path('app/public/product/videos/' . $filename),

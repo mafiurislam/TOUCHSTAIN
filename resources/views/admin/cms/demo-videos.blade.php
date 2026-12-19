@@ -254,7 +254,7 @@
         </div>
     </div>
 
-    @if ($errors->any())
+    @if (isset($errors) && $errors->any())
         <div style="background:#FEF2F2;border:1.5px solid #FECACA;color:#991B1B;border-radius:12px;padding:12px 16px;margin-bottom:18px;font-size:13px">
             <strong>⚠️ Please fix the following:</strong>
             <ul style="margin:6px 0 0 18px;padding:0">
@@ -411,7 +411,7 @@
                                     </button>
                                 </form>
 
-                                <form action="{{ route('admin.demo-videos.delete', $video->id) }}" method="POST" onsubmit="return confirm('Delete live demo video &quot;{{ addslashes($video->title) }}&quot;? This cannot be undone.')" style="margin:0">
+                                <form action="{{ route('admin.demo-videos.delete', $video->id) }}" method="POST" data-confirm-delete="Delete live demo video '{{ addslashes($video->title) }}'? This cannot be undone." style="margin:0">
                                     @csrf
                                     <button type="submit" class="demo-action-btn delete-btn" title="Delete Video">
                                         🗑️

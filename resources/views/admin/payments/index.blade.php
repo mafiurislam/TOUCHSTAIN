@@ -116,7 +116,7 @@
                     </div>
                 </div>
                 
-                <form action="{{ route('admin.payments.delete-upi-qr') }}" method="POST" onsubmit="return confirm('Reset custom QR image back to default PhonePe QR?');" style="margin:0">
+                <form action="{{ route('admin.payments.delete-upi-qr') }}" method="POST" data-confirm-delete="Reset custom QR image back to default PhonePe QR?" style="margin:0">
                     @csrf
                     <button type="submit" class="btn-secondary" style="padding:6px 12px;font-size:11.5px;color:#DC2626;border-color:#FCA5A5">
                         🗑️ Reset QR to Default PhonePe

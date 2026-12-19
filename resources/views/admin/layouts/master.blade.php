@@ -880,6 +880,99 @@
             window.addEventListener('focus', pollUnseenOrders);
         })();
     </script>
+
+    <!-- Global Confirm Delete Modal (Admin Panel) -->
+    <div id="globalConfirmDeleteModal" onclick="if(event.target===this) closeGlobalConfirmDelete()" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.62);backdrop-filter:blur(3px);z-index:10500;align-items:center;justify-content:center;padding:16px">
+        <div style="background:#fff;border-radius:16px;width:100%;max-width:440px;padding:24px;box-shadow:0 24px 50px rgba(15,23,42,0.28);border:1px solid #E2E8F0">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+                <h3 style="font-size:17px;font-weight:800;color:#DC2626;margin:0;display:flex;align-items:center;gap:8px">
+                    <span>🗑️</span>
+                    <span>Confirm Delete / ডিলিট নিশ্চিত করুন</span>
+                </h3>
+                <button type="button" onclick="closeGlobalConfirmDelete()" style="border:none;background:#F1F5F9;width:32px;height:32px;border-radius:8px;cursor:pointer;font-size:16px;font-weight:800;color:#475569">&times;</button>
+            </div>
+            <div style="background:#FEF2F2;border:1.5px solid #FECACA;border-radius:10px;padding:12px 14px;font-size:13px;color:#991B1B;margin-bottom:18px;line-height:1.5">
+                <div id="globalConfirmDeleteMsg" style="font-weight:700">Are you sure you want to delete this item?</div>
+                <div style="font-size:12px;margin-top:4px;color:#7F1D1D">আপনি কি কনফার্ম ডিলিট করতে চান? 'Yes, Confirm Delete' এ ক্লিক করলে এটি স্থায়ীভাবে ডিলিট হয়ে যাবে।</div>
+            </div>
+            <div style="display:flex;gap:10px;justify-content:flex-end">
+                <button type="button" onclick="closeGlobalConfirmDelete()" class="btn-secondary" style="padding:9px 18px;font-size:13px;font-weight:700">
+                    Cancel / না
+                </button>
+                <button type="button" id="globalConfirmDeleteYesBtn" onclick="executeGlobalConfirmDelete()" class="btn-theme" style="background:#DC2626;border-color:#DC2626;padding:9px 20px;font-size:13px;font-weight:800;box-shadow:none">
+                    ✓ Yes, Confirm Delete (হ্যাঁ)
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        (function initGlobalConfirmDelete() {
+            let pendingForm = null;
+            let pendingCallback = null;
+
+            window.openGlobalConfirmDelete = function (message, onConfirm) {
+                pendingForm = null;
+                pendingCallback = typeof onConfirm === 'function' ? onConfirm : null;
+                const msgEl = document.getElementById('globalConfirmDeleteMsg');
+                if (msgEl) {
+                    msgEl.textContent = message || 'Are you sure you want to permanently delete this item?';
+                }
+                const modal = document.getElementById('globalConfirmDeleteModal');
+                if (modal) {
+                    modal.style.display = 'flex';
+                }
+            };
+
+            window.closeGlobalConfirmDelete = function () {
+                pendingForm = null;
+                pendingCallback = null;
+                const modal = document.getElementById('globalConfirmDeleteModal');
+                if (modal) {
+                    modal.style.display = 'none';
+                }
+            };
+
+            window.executeGlobalConfirmDelete = function () {
+                const formToSubmit = pendingForm;
+                const cbToRun = pendingCallback;
+                closeGlobalConfirmDelete();
+                if (formToSubmit) {
+                    formToSubmit.dataset.confirmedDelete = '1';
+                    formToSubmit.submit();
+                } else if (cbToRun) {
+                    cbToRun();
+                }
+            };
+
+            document.addEventListener('submit', function (e) {
+                const form = e.target;
+                if (!form || !form.matches('form[data-confirm-delete]')) return;
+                if (form.dataset.confirmedDelete === '1') {
+                    delete form.dataset.confirmedDelete;
+                    return;
+                }
+                e.preventDefault();
+                e.stopPropagation();
+                pendingCallback = null;
+                pendingForm = form;
+                const msgEl = document.getElementById('globalConfirmDeleteMsg');
+                if (msgEl) {
+                    msgEl.textContent = form.getAttribute('data-confirm-delete') || 'Are you sure you want to delete this item?';
+                }
+                const modal = document.getElementById('globalConfirmDeleteModal');
+                if (modal) {
+                    modal.style.display = 'flex';
+                }
+            }, true);
+
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') {
+                    closeGlobalConfirmDelete();
+                }
+            });
+        })();
+    </script>
     @stack('scripts')
 </body>
 </html>

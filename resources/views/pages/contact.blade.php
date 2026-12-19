@@ -16,6 +16,14 @@
                 Have questions about TOUCHSTAINS Fabric Stain &amp; Rust Remover products, bulk orders, or online payments? Reach out to our team directly!
             </p>
 
+            @php
+                $contactAddress = !empty($settings['ecommerce_address']) ? $settings['ecommerce_address'] : 'Shop No. 3 & 4, Tower B, Braumonte, Road No. 28-A, Sion Koliwada, Sion, Mumbai, Maharashtra - 400022';
+                $contactPhone = !empty($settings['ecommerce_phone']) ? $settings['ecommerce_phone'] : '+91 7679416294 / 7039214465';
+                $contactEmail = !empty($settings['ecommerce_email']) ? $settings['ecommerce_email'] : 'touchstains@gmail.com';
+                $contactDigits = preg_replace('/\D+/', '', trim(explode('/', $contactPhone)[0]));
+                $contactWaDigits = strlen($contactDigits) === 10 ? ('91' . $contactDigits) : ($contactDigits ?: '917679416294');
+                $contactTelHref = preg_replace('/[^0-9+]/', '', trim(explode('/', $contactPhone)[0])) ?: '+917679416294';
+            @endphp
             <div style="display:flex;flex-direction:column;gap:18px">
                 <div style="display:flex;gap:14px;align-items:flex-start">
                     <div style="width:44px;height:44px;border-radius:10px;background:var(--primary-light);display:flex;align-items:center;justify-content:center;flex-shrink:0">
@@ -23,7 +31,7 @@
                     </div>
                     <div>
                         <h4 style="font-size:14px;font-weight:700">Official Head Office Address</h4>
-                        <p style="font-size:13px;color:var(--text-secondary)">{{ $settings['ecommerce_address'] ?? 'Shop No. 3 & 4, Tower B, Braumonte, Road No. 28-A, Sion Koliwada, Sion, Mumbai, Maharashtra - 400022' }}</p>
+                        <p style="font-size:13px;color:var(--text-secondary)">{{ $contactAddress }}</p>
                     </div>
                 </div>
 
@@ -34,8 +42,7 @@
                     <div>
                         <h4 style="font-size:14px;font-weight:700">Customer Helpline &amp; WhatsApp</h4>
                         <p style="font-size:13px;color:var(--text-secondary)">
-                            <a href="tel:+917679416294" style="color:var(--primary);font-weight:700">+91 7679416294</a> / 
-                            <a href="tel:+917039214465" style="color:var(--primary);font-weight:700">7039214465</a>
+                            <a href="tel:{{ $contactTelHref }}" style="color:var(--primary);font-weight:700">{{ $contactPhone }}</a>
                             (8:00 AM – 10:00 PM Daily)
                         </p>
                     </div>
@@ -47,14 +54,14 @@
                     </div>
                     <div>
                         <h4 style="font-size:14px;font-weight:700">Email Support</h4>
-                        <p style="font-size:13px;color:var(--text-secondary)"><a href="mailto:touchstains@gmail.com" style="color:var(--primary);font-weight:700">touchstains@gmail.com</a></p>
+                        <p style="font-size:13px;color:var(--text-secondary)"><a href="mailto:{{ $contactEmail }}" style="color:var(--primary);font-weight:700">{{ $contactEmail }}</a></p>
                     </div>
                 </div>
             </div>
 
             <div style="margin-top:24px;display:flex;gap:12px;flex-wrap:wrap">
                 <a href="{{ url('/chat') }}" class="btn-primary">💬 Start Live Chat</a>
-                <a href="https://wa.me/917679416294?text=Hello%20TOUCHSTAINS!" target="_blank" rel="noopener" class="btn-outline">📱 WhatsApp Us</a>
+                <a href="https://wa.me/{{ $contactWaDigits }}?text=Hello%20TOUCHSTAINS!" target="_blank" rel="noopener" class="btn-outline">📱 WhatsApp Us</a>
             </div>
         </div>
 

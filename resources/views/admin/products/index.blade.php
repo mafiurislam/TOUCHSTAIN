@@ -119,7 +119,7 @@
                             <td style="text-align:right">
                                 <div style="display:inline-flex;gap:6px">
                                     <a href="{{ route('admin.products.edit', $prod->id) }}" class="btn-secondary" style="padding:5px 10px;font-size:11.5px">Edit</a>
-                                    <form action="{{ route('admin.products.delete', $prod->id) }}" method="POST" onsubmit="return confirm('Are you sure you want to delete product {{ addslashes($prod->name) }}?')" style="margin:0">
+                                    <form action="{{ route('admin.products.delete', $prod->id) }}" method="POST" data-confirm-delete="Are you sure you want to delete product '{{ addslashes($prod->name) }}'?" style="margin:0">
                                         @csrf
                                         <button type="submit" class="btn-secondary" style="padding:5px 10px;font-size:11.5px;color:#DC2626;border-color:#FCA5A5">Delete</button>
                                     </form>

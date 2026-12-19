@@ -170,7 +170,40 @@ class ProfileController extends Controller
         $data = $request->except(['_token']);
 
         foreach ($data as $key => $val) {
-            Setting::updateOrCreate(['key' => $key], ['value' => $val]);
+            $cleanVal = is_array($val)
+                ? json_encode($val, JSON_UNESCAPED_UNICODE)
+                : trim((string) ($val ?? ''));
+            Setting::updateOrCreate(['key' => $key], ['value' => $cleanVal]);
+        }
+
+        // Keep Branch & DeliverySetting & WhatsApp setting synchronized with updated store address/phone/email
+        try {
+            $newAddr = trim((string) ($data['ecommerce_address'] ?? ''));
+            $newPhone = trim((string) ($data['ecommerce_phone'] ?? ''));
+            $newEmail = trim((string) ($data['ecommerce_email'] ?? ''));
+
+            if ($newAddr !== '' || $newEmail !== '') {
+                $branch = \App\Models\Branch::first();
+                if ($branch) {
+                    if ($newAddr !== '') $branch->address = $newAddr;
+                    if ($newEmail !== '') $branch->email = $newEmail;
+                    $branch->save();
+                }
+            }
+
+            if ($newPhone !== '') {
+                Setting::setValue('whatsapp', json_encode(['status' => 1, 'number' => $newPhone], JSON_UNESCAPED_UNICODE));
+                $deliv = \App\Models\DeliverySetting::first();
+                if ($deliv) {
+                    $deliv->contact_number = $newPhone;
+                    if ($newAddr !== '') {
+                        $deliv->warehouse_address = $newAddr;
+                    }
+                    $deliv->save();
+                }
+            }
+        } catch (\Throwable $e) {
+            // Do not fail settings save if optional sync tables are absent
         }
 
         AuditLog::record('Settings', 'Update Settings', "Updated general website configuration");

@@ -1,6 +1,7 @@
 @php
-    $imgFile = is_array($product->image) && count($product->image) > 0 ? $product->image[0] : '';
-    $imgUrl = $imgFile ? asset('storage/product/' . $imgFile) : asset('assets/image/placeholder.png');
+    $imgsList = $product->images_list;
+    $imgFile = count($imgsList) > 0 ? $imgsList[0] : '';
+    $imgUrl = $imgFile ? \App\Models\Product::getProductImageUrl($imgFile) : asset('assets/image/placeholder.png');
     $displayPrice = (float)$product->price;
     $originalPrice = (float)($product->mrp ?? 0);
     $cap = $product->capacity ?? 1;

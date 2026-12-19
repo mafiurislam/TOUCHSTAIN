@@ -201,8 +201,13 @@
     @endif
 
     <!-- Bottom Actions -->
+    @php
+        $psPhone = !empty($settings['ecommerce_phone']) ? $settings['ecommerce_phone'] : '+91 7679416294';
+        $psDigits = preg_replace('/\D+/', '', trim(explode('/', $psPhone)[0]));
+        $psWaDigits = strlen($psDigits) === 10 ? ('91' . $psDigits) : ($psDigits ?: '917679416294');
+    @endphp
     <div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:28px 0">
-        <a href="https://wa.me/917679416294?text=Hi%20Touchstains%2C%20I%20scanned%20product%20{{ urlencode($product->name) }}" target="_blank" style="background:#25D366;color:#fff;padding:12px 22px;border-radius:8px;font-size:14px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:8px;box-shadow:0 2px 8px rgba(37,211,102,0.3)">
+        <a href="https://wa.me/{{ $psWaDigits }}?text=Hi%20Touchstains%2C%20I%20scanned%20product%20{{ urlencode($product->name) }}" target="_blank" style="background:#25D366;color:#fff;padding:12px 22px;border-radius:8px;font-size:14px;font-weight:800;text-decoration:none;display:inline-flex;align-items:center;gap:8px;box-shadow:0 2px 8px rgba(37,211,102,0.3)">
             <span>💬</span> WhatsApp Support Helpline
         </a>
         @if($order)

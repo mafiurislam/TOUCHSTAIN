@@ -15,7 +15,11 @@
                 <img src="{{ asset('storage/restaurant/touchstains-logo.png') }}?v=2.3" alt="TOUCHSTAINS" style="width:46px;height:46px;object-fit:contain;background:#fff;border-radius:10px;padding:3px" onerror="this.src='{{ asset('assets/image/touchstains-logo.png') }}'">
                 <div>
                     <h3 style="font-size:16px;font-weight:700">TOUCHSTAINS Support Desk</h3>
-                    <p style="font-size:12px;opacity:0.9">● Online • Helpline: +91 7679416294 / 7039214465 • touchstains@gmail.com</p>
+                    @php
+                        $chatPhone = !empty($settings['ecommerce_phone']) ? $settings['ecommerce_phone'] : '+91 7679416294 / 7039214465';
+                        $chatEmail = !empty($settings['ecommerce_email']) ? $settings['ecommerce_email'] : 'touchstains@gmail.com';
+                    @endphp
+                    <p style="font-size:12px;opacity:0.9">● Online • Helpline: {{ $chatPhone }} • {{ $chatEmail }}</p>
                 </div>
             </div>
 

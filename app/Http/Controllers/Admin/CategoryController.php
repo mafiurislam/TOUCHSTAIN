@@ -53,11 +53,7 @@ class CategoryController extends Controller
         if ($request->hasFile('image')) {
             $file = $request->file('image');
             $imageName = 'cat-' . time() . '-' . Str::random(6) . '.' . $file->getClientOriginalExtension();
-            $dest = public_path('storage/category');
-            if (!file_exists($dest)) {
-                @mkdir($dest, 0755, true);
-            }
-            $file->move($dest, $imageName);
+            $this->saveAndMirrorImage($file, 'category', $imageName);
         }
 
         $priorityVal = (int)($validated['priority'] ?? 0);
@@ -123,11 +119,7 @@ class CategoryController extends Controller
         if ($request->hasFile('image')) {
             $file = $request->file('image');
             $imageName = 'cat-' . time() . '-' . Str::random(6) . '.' . $file->getClientOriginalExtension();
-            $dest = public_path('storage/category');
-            if (!file_exists($dest)) {
-                @mkdir($dest, 0755, true);
-            }
-            $file->move($dest, $imageName);
+            $this->saveAndMirrorImage($file, 'category', $imageName);
             $updateData['image'] = $imageName;
         }
 
@@ -185,11 +177,7 @@ class CategoryController extends Controller
         if ($request->hasFile('image')) {
             $file = $request->file('image');
             $img = 'brand-' . time() . '-' . Str::random(6) . '.' . $file->getClientOriginalExtension();
-            $dest = public_path('storage/brand');
-            if (!file_exists($dest)) {
-                @mkdir($dest, 0755, true);
-            }
-            $file->move($dest, $img);
+            $this->saveAndMirrorImage($file, 'brand', $img);
         }
 
         $brand = Brand::create([
@@ -224,5 +212,27 @@ class CategoryController extends Controller
         }
 
         return back()->with('success', "Brand '{$name}' deleted successfully.");
+    }
+
+    /**
+     * Save image to public/storage/{folder} and mirror to storage/app/public/{folder} & storage/{folder}.
+     */
+    protected function saveAndMirrorImage($file, string $folder, string $filename): void
+    {
+        $primaryDir = public_path('storage/' . $folder);
+        if (!is_dir($primaryDir)) {
+            @mkdir($primaryDir, 0755, true);
+        }
+        $file->move($primaryDir, $filename);
+        $primaryFull = $primaryDir . DIRECTORY_SEPARATOR . $filename;
+
+        foreach ([storage_path('app/public/' . $folder), base_path('storage/' . $folder)] as $mirrorDir) {
+            if (realpath($mirrorDir) !== realpath($primaryDir)) {
+                if (!is_dir($mirrorDir)) {
+                    @mkdir($mirrorDir, 0755, true);
+                }
+                @copy($primaryFull, $mirrorDir . DIRECTORY_SEPARATOR . $filename);
+            }
+        }
     }
 }

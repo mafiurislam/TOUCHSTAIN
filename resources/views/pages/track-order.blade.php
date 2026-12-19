@@ -130,7 +130,11 @@
                 <div>
                     <span style="font-size:11px;font-weight:700;color:var(--primary);text-transform:uppercase">TOUCHSTAINS Express Shipping</span>
                     <h4 style="font-size:15px;font-weight:700">PAN India Delivery Network</h4>
-                    <p style="font-size:12px;color:var(--text-secondary)">Support Helpline: <a href="tel:+917679416294" style="color:var(--primary);font-weight:700">+91 7679416294</a> / <a href="tel:+917039214465" style="color:var(--primary);font-weight:700">7039214465</a></p>
+                    @php
+                        $trkPhone = !empty($settings['ecommerce_phone']) ? $settings['ecommerce_phone'] : '+91 7679416294 / 7039214465';
+                        $trkTelHref = preg_replace('/[^0-9+]/', '', trim(explode('/', $trkPhone)[0])) ?: '+917679416294';
+                    @endphp
+                    <p style="font-size:12px;color:var(--text-secondary)">Support Helpline: <a href="tel:{{ $trkTelHref }}" style="color:var(--primary);font-weight:700">{{ $trkPhone }}</a></p>
                 </div>
             </div>
             <div style="background:var(--bg-body);border:1px solid var(--border);border-radius:var(--radius-md);padding:18px;display:flex;align-items:center;justify-content:space-between">

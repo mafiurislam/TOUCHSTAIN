@@ -195,7 +195,7 @@
                                 <form
                                     action="{{ route('admin.reviews.delete', $rev->id) }}"
                                     method="POST"
-                                    onsubmit="return confirm('Are you sure you want to delete this review from \'{{ addslashes($rev->reviewer_name) }}\'? This action cannot be undone.')"
+                                    data-confirm-delete="Are you sure you want to delete this review from '{{ addslashes($rev->reviewer_name) }}'?"
                                     style="display:inline-block;margin:0"
                                 >
                                     @csrf

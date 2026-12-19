@@ -362,7 +362,7 @@
                             <span style="font-size:24px">🏪</span>
                             <div>
                                 <h4>Self Pickup (₹0 Fee)</h4>
-                                <p>Branch: TOUCHSTAINS Mumbai (Sion East)</p>
+                                <p>Branch: {{ !empty($settings['ecommerce_address']) ? \Illuminate\Support\Str::limit($settings['ecommerce_address'], 42) : 'TOUCHSTAINS Mumbai (Sion East)' }}</p>
                             </div>
                         </div>
                     </div>

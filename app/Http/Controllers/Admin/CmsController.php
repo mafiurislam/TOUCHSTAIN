@@ -39,6 +39,10 @@ class CmsController extends Controller
     {
         DemoVideo::ensureTableAndSeed();
 
+        if ($err = $this->checkPhpPostOverflow($request, 'video_file')) {
+            return $err;
+        }
+
         // Detect when PHP itself rejected an oversized upload before Laravel saw the file
         if (isset($_FILES['video_file']) && !empty($_FILES['video_file']['name'])) {
             $uploadErr = $_FILES['video_file']['error'] ?? UPLOAD_ERR_OK;
@@ -56,7 +60,7 @@ class CmsController extends Controller
             'subtitle'   => 'nullable|string|max:220',
             'product_id' => 'nullable|integer',
             'sort_order' => 'nullable|integer|min:0|max:9999',
-            'video_file' => 'nullable|file|mimetypes:video/mp4,video/webm,video/quicktime,video/x-m4v,video/ogg,application/octet-stream|max:51200',
+            'video_file' => 'nullable|file|mimetypes:video/mp4,video/webm,video/quicktime,video/x-m4v,video/ogg,video/x-msvideo,video/x-matroska,application/octet-stream|max:102400',
             'video_url'  => 'nullable|string|max:500',
         ]);
 
@@ -98,6 +102,10 @@ class CmsController extends Controller
     {
         DemoVideo::ensureTableAndSeed();
 
+        if ($err = $this->checkPhpPostOverflow($request, 'video_file')) {
+            return $err;
+        }
+
         $video = DemoVideo::findOrFail($id);
 
         if (isset($_FILES['video_file']) && !empty($_FILES['video_file']['name'])) {
@@ -116,7 +124,7 @@ class CmsController extends Controller
             'subtitle'   => 'nullable|string|max:220',
             'product_id' => 'nullable|integer',
             'sort_order' => 'nullable|integer|min:0|max:9999',
-            'video_file' => 'nullable|file|mimetypes:video/mp4,video/webm,video/quicktime,video/x-m4v,video/ogg,application/octet-stream|max:51200',
+            'video_file' => 'nullable|file|mimetypes:video/mp4,video/webm,video/quicktime,video/x-m4v,video/ogg,video/x-msvideo,video/x-matroska,application/octet-stream|max:102400',
             'video_url'  => 'nullable|string|max:500',
         ]);
 
@@ -273,6 +281,10 @@ class CmsController extends Controller
     {
         Banner::ensureMediaColumns();
 
+        if ($err = $this->checkPhpPostOverflow($request, 'video')) {
+            return $err;
+        }
+
         foreach (['video', 'image'] as $field) {
             if (isset($_FILES[$field]) && !empty($_FILES[$field]['name'])) {
                 $err = $_FILES[$field]['error'] ?? UPLOAD_ERR_OK;
@@ -357,6 +369,11 @@ class CmsController extends Controller
     public function updateBanner(Request $request, $id)
     {
         Banner::ensureMediaColumns();
+
+        if ($err = $this->checkPhpPostOverflow($request, 'video')) {
+            return $err;
+        }
+
         $banner = Banner::findOrFail($id);
 
         foreach (['video', 'image'] as $field) {
@@ -542,6 +559,29 @@ class CmsController extends Controller
         AuditLog::record('CMS', 'Update CMS Page', "Updated content for page '{$page->title}'");
 
         return back()->with('success', "Page '{$page->title}' content updated successfully!");
+    }
+
+    /**
+     * Detect if PHP dropped POST data due to post_max_size overflow.
+     */
+    protected function checkPhpPostOverflow(Request $request, string $field = 'video_file')
+    {
+        $contentLength = (int) ($request->server('CONTENT_LENGTH') ?? 0);
+        $rawLimit = trim((string) ini_get('post_max_size'));
+        $unit = strtolower(substr($rawLimit, -1));
+        $num = (float) $rawLimit;
+        $postMax = match ($unit) {
+            'g' => (int) ($num * 1024 * 1024 * 1024),
+            'm' => (int) ($num * 1024 * 1024),
+            'k' => (int) ($num * 1024),
+            default => (int) $num,
+        };
+        if ($contentLength > 0 && $postMax > 0 && $contentLength > $postMax && empty($_POST) && empty($_FILES)) {
+            return back()
+                ->withInput()
+                ->withErrors([$field => "Uploaded file exceeds server post limit ({$rawLimit}). Please compress the file or paste a direct URL."]);
+        }
+        return null;
     }
 
     /**

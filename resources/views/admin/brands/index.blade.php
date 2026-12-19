@@ -59,7 +59,7 @@
                                 <td><code style="font-size:11.5px">{{ $brand->slug }}</code></td>
                                 <td style="font-weight:800;color:var(--primary)">{{ $brand->products_count }}</td>
                                 <td style="text-align:right">
-                                    <form action="{{ route('admin.brands.delete', $brand->id) }}" method="POST" onsubmit="return confirm('Delete brand {{ addslashes($brand->name) }}?')" style="margin:0">
+                                    <form action="{{ route('admin.brands.delete', $brand->id) }}" method="POST" data-confirm-delete="Delete brand '{{ addslashes($brand->name) }}'?" style="margin:0">
                                         @csrf
                                         <button type="submit" class="btn-secondary" style="padding:4px 8px;font-size:11px;color:#DC2626">Delete</button>
                                     </form>

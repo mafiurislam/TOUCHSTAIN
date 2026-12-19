@@ -2,8 +2,11 @@
 
 @section('content')
 @php
-    $images = is_array($product->image) && count($product->image) > 0 ? $product->image : [''];
-    $mainImg = $images[0] ? asset('storage/product/' . $images[0]) : asset('assets/image/placeholder.png');
+    $images = $product->images_list;
+    if (empty($images)) {
+        $images = [''];
+    }
+    $mainImg = $images[0] ? \App\Models\Product::getProductImageUrl($images[0]) : asset('assets/image/placeholder.png');
     $displayPrice = (float)$product->price;
     $originalPrice = (float)($product->mrp ?? 0);
     $capVal = $product->capacity ?? 1;
@@ -638,7 +641,7 @@
                 </div>
                 <div class="thumb-row" id="gallery-thumb-row">
                     @foreach($images as $idx => $img)
-                        @php $tUrl = $img ? asset('storage/product/' . $img) : asset('assets/image/placeholder.png'); @endphp
+                        @php $tUrl = $img ? \App\Models\Product::getProductImageUrl($img) : asset('assets/image/placeholder.png'); @endphp
                         <div class="thumb-box gallery-thumb-item {{ $idx === 0 ? 'active' : '' }}" onclick="switchGalleryToImage('{{ $tUrl }}', this)">
                             <img src="{{ $tUrl }}" alt="Thumbnail">
                         </div>
